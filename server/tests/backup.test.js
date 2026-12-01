@@ -75,3 +75,18 @@ test('a downloaded backup restores the data it was taken from, and invalid files
 
   assert.equal((await fetch(`${base}/restore`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' } })).status, 400);
 });
+
+test('cables are backed up, and backups made before cables existed still restore', async () => {
+  await exec("INSERT INTO cables (id, cable_type, end_a, end_b, box_id, quantity) VALUES ('c1', 'USB', 'USB-A', 'USB-C', 'b1', 2)");
+  const backup = await (await fetch(base)).text();
+  assert.equal(JSON.parse(backup).tables.cables.length, 1);
+
+  await exec("DELETE FROM cables WHERE id = 'c1'");
+  assert.equal((await upload(backup)).status, 200);
+  assert.equal((await query("SELECT cable_type FROM cables WHERE id = 'c1'"))[0].cable_type, 'USB');
+
+  const legacy = JSON.parse(backup);
+  delete legacy.tables.cables;
+  assert.equal((await upload(JSON.stringify(legacy))).status, 200);
+  assert.equal((await query('SELECT id FROM cables')).length, 0);
+});

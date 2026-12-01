@@ -6,7 +6,7 @@ const BACKUP_VERSION = 1;
 // Parents first, so rows can be inserted in this order and deleted in reverse
 export const BACKUP_TABLES = [
   'categories', 'shelves', 'boxes', 'catalog_enums', 'items', 'rc_parts', 'screws', 'nuts',
-  'bearings', 'washers_bearings', 'oil_pastes', 'batteries', 'other_items'
+  'bearings', 'washers_bearings', 'oil_pastes',   'batteries', 'other_items', 'cables'
 ];
 
 const currentDbType = () => (isPostgresDB() ? 'postgres' : 'sqlite');
@@ -39,7 +39,9 @@ export function parseBackup(buffer) {
   if (backup.dbType !== currentDbType()) {
     throw new BackupError(`This backup was made from a ${backup.dbType} database and cannot be restored into ${currentDbType()}.`);
   }
-  // Every table must be present so that a partial file can never wipe data it does not replace
+  // Every table must be present so that a partial file can never wipe data it does not replace.
+  // Backups taken before the cables table existed legitimately have no cables.
+  if (backup.tables.cables === undefined) backup.tables.cables = [];
   for (const table of BACKUP_TABLES) {
     const rows = backup.tables[table];
     if (!Array.isArray(rows) || rows.some(row => typeof row !== 'object' || row === null || Array.isArray(row))) {

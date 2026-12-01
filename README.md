@@ -159,6 +159,7 @@ Your Excel file has the following structure:
 | **Nut** | Fasteners | Size, Type, Color, Washer, Storage ID, Amount |
 | **Bearings** | Rolling elements | Type, Model Type, ID, OD, Width, Storage ID, Amount |
 | **Other Items** | Miscellaneous parts | Item Type, Name, Storage ID, Amount |
+| **Cables** | Cables and adapters (created by the migration; no Excel sheet) | Type, End A, End B, Length, Gauge, Color, Name, Company, Storage ID, Amount |
 | **RC Parts** | RC model parts | Company, Model, Item Type, Part Number, Storage ID, Amount |
 | **OilsPAstes** | Lubricants | Company, Type, Weight/Type, ML, Storage ID, Amount |
 | **Batteries** | Power sources | Type, Amount, Model, Expiration |
