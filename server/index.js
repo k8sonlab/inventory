@@ -13,6 +13,7 @@ import categoryRoutes from './routes/categories.js';
 import storageRoutes from './routes/locations.js';
 import enumRoutes from './routes/enums.js';
 import healthRoutes from './routes/health.js';
+import backupRoutes from './routes/backup.js';
 
 dotenv.config();
 
@@ -36,6 +37,7 @@ app.use('/api/items', itemRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/locations', storageRoutes);
 app.use('/api/enums', enumRoutes);
+app.use('/api/backup', backupRoutes);
 
 // Error handling middleware
 app.use(errorHandler);

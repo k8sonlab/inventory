@@ -1,0 +1,55 @@
+import { dumpTables, isPostgresDB, restoreTables } from '../db.js';
+
+const BACKUP_FORMAT = 'inventory-backup';
+const BACKUP_VERSION = 1;
+
+// Parents first, so rows can be inserted in this order and deleted in reverse
+export const BACKUP_TABLES = [
+  'categories', 'shelves', 'boxes', 'catalog_enums', 'items', 'rc_parts', 'screws', 'nuts',
+  'bearings', 'washers_bearings', 'oil_pastes', 'batteries', 'other_items'
+];
+
+const currentDbType = () => (isPostgresDB() ? 'postgres' : 'sqlite');
+
+export class BackupError extends Error {}
+
+export async function createBackup() {
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    dbType: currentDbType(),
+    createdAt: new Date().toISOString(),
+    tables: await dumpTables(BACKUP_TABLES)
+  };
+}
+
+export function parseBackup(buffer) {
+  let backup;
+  try {
+    backup = JSON.parse(Buffer.from(buffer).toString('utf8'));
+  } catch {
+    throw new BackupError('This file is not a valid inventory backup.');
+  }
+  if (backup?.format !== BACKUP_FORMAT || typeof backup.tables !== 'object' || backup.tables === null) {
+    throw new BackupError('This file is not a valid inventory backup.');
+  }
+  if (backup.version !== BACKUP_VERSION) {
+    throw new BackupError('This backup was made by an unsupported version of the app.');
+  }
+  if (backup.dbType !== currentDbType()) {
+    throw new BackupError(`This backup was made from a ${backup.dbType} database and cannot be restored into ${currentDbType()}.`);
+  }
+  // Every table must be present so that a partial file can never wipe data it does not replace
+  for (const table of BACKUP_TABLES) {
+    const rows = backup.tables[table];
+    if (!Array.isArray(rows) || rows.some(row => typeof row !== 'object' || row === null || Array.isArray(row))) {
+      throw new BackupError(`The backup is missing valid data for "${table}".`);
+    }
+  }
+  return backup;
+}
+
+export async function restoreBackup(backup) {
+  await restoreTables(BACKUP_TABLES, backup.tables);
+  return Object.fromEntries(BACKUP_TABLES.map(table => [table, backup.tables[table].length]));
+}
