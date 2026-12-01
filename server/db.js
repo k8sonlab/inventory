@@ -212,6 +212,101 @@ export async function clearApplicationData({ preserveLocations = false } = {}) {
 }
 
 /**
+ * Read every row of the given tables.
+ */
+export async function dumpTables(tables) {
+  const data = {};
+  for (const table of tables) {
+    const rows = await query(`SELECT * FROM ${table}`);
+    // PostgreSQL parses TIMESTAMP columns as local time; writing them back the same way keeps the stored value unchanged
+    data[table] = rows.map(row => Object.fromEntries(
+      Object.entries(row).map(([column, value]) => [column, value instanceof Date ? localTimestamp(value) : value])
+    ));
+  }
+  return data;
+}
+
+function localTimestamp(date) {
+  const pad = (value, length = 2) => String(value).padStart(length, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+}
+
+function toParameter(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'boolean' && !isPostgres) return value ? 1 : 0;
+  return value;
+}
+
+function insertStatement(table, columns) {
+  const placeholders = columns.map((_, index) => isPostgres ? `$${index + 1}` : '?');
+  return `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`;
+}
+
+/**
+ * Replace the contents of the given tables (listed parents first) in a single transaction.
+ * Columns in `data` that the table does not have are ignored. Nothing changes if anything fails.
+ */
+export async function restoreTables(tables, data) {
+  if (isPostgres) {
+    const client = await getDatabase().connect();
+    try {
+      await client.query('BEGIN');
+      for (const table of [...tables].reverse()) {
+        await client.query(`DELETE FROM ${table}`);
+      }
+      for (const table of tables) {
+        const { rows: columnRows } = await client.query(
+          'SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1',
+          [table]
+        );
+        const known = new Set(columnRows.map(row => row.column_name));
+        for (const row of data[table]) {
+          const columns = Object.keys(row).filter(column => known.has(column));
+          if (columns.length === 0) continue;
+          await client.query(insertStatement(table, columns), columns.map(column => toParameter(row[column])));
+        }
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+    return;
+  }
+
+  const database = getDatabase();
+  database.exec('BEGIN');
+  try {
+    for (const table of [...tables].reverse()) {
+      database.exec(`DELETE FROM ${table}`);
+    }
+    for (const table of tables) {
+      const known = new Set(database.exec(`PRAGMA table_info(${table})`)[0]?.values.map(column => column[1]));
+      for (const row of data[table]) {
+        const columns = Object.keys(row).filter(column => known.has(column));
+        if (columns.length === 0) continue;
+        const statement = database.prepare(insertStatement(table, columns));
+        try {
+          statement.bind(columns.map(column => toParameter(row[column])));
+          statement.step();
+        } finally {
+          statement.free();
+        }
+      }
+    }
+    database.exec('COMMIT');
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+  saveSQLiteDatabase();
+}
+
+/**
  * Close database connection
  */
 export async function closeDatabase() {

@@ -70,6 +70,16 @@ export const locationsService = {
   }
 };
 
+export const backupService = {
+  download() {
+    return api.get('/backup', { responseType: 'blob' });
+  },
+  restore(file) {
+    // Sent as raw bytes: the server reads the file as-is and accepts large backups
+    return api.post('/backup/restore', file, { headers: { 'Content-Type': 'application/octet-stream' } });
+  }
+};
+
 export const enumsService = {
   getTypes() {
     return api.get('/enums/types');

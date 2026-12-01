@@ -1,5 +1,5 @@
 # Inventory App
-
+ 
 A full-stack inventory management application with Node.js backend, PostgreSQL database, and Vue.js frontend. Built to manage your hobby parts collection with multiple item types (screws, nuts, bearings, RC parts, etc.) organized across shelves and boxes.
 
 **🎯 Dual Database Support:** Use **SQLite** (local, zero setup) or **PostgreSQL** (production/K8s). Choose via `DB_TYPE` environment variable!
@@ -159,6 +159,7 @@ Your Excel file has the following structure:
 | **Nut** | Fasteners | Size, Type, Color, Washer, Storage ID, Amount |
 | **Bearings** | Rolling elements | Type, Model Type, ID, OD, Width, Storage ID, Amount |
 | **Other Items** | Miscellaneous parts | Item Type, Name, Storage ID, Amount |
+| **Cables** | Cables and adapters (created by the migration; no Excel sheet) | Type, End A, End B, Length, Gauge, Color, Name, Company, Storage ID, Amount |
 | **RC Parts** | RC model parts | Company, Model, Item Type, Part Number, Storage ID, Amount |
 | **OilsPAstes** | Lubricants | Company, Type, Weight/Type, ML, Storage ID, Amount |
 | **Batteries** | Power sources | Type, Amount, Model, Expiration |
@@ -209,6 +210,12 @@ DB_TYPE=sqlite DB_FILE=/tmp/inventory-demo.db npm start
 ```
 
 In another terminal, run `cd client && npm run dev` from the project root and open `http://localhost:5173`. Select a category tab, click a quantity, save it, then reload to verify persistence. The Vite development proxy connects to the backend on port 3000. `/tmp/inventory-demo.db` is sample data only; choose a persistent path if you want to keep it beyond temporary-file cleanup.
+
+### Backup and restore
+- `GET /api/backup` - Downloads all inventory data (categories, shelves, boxes, field options and every item table) as one JSON file.
+- `POST /api/backup/restore` - Replaces all inventory data with an uploaded backup. Send the file as the raw request body with `Content-Type: application/octet-stream`. The restore runs in one transaction, so an invalid or failing file leaves the existing data untouched. A backup can only be restored into the same database type (SQLite or PostgreSQL) it was taken from.
+
+Both are available on the **Manage → 💾 Backup** tab. The API has no authentication, so anyone who can reach it can download or replace the data; keep it on a trusted network. Behind another reverse proxy or ingress, allow request bodies of at least the backup size (the bundled nginx allows 200 MB).
 
 ### Categories
 - `GET /api/categories` - List all categories

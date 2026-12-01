@@ -16,6 +16,19 @@
 
     <FieldOptionsCard v-else-if="selectedGroup" :key="selectedGroup.variant" v-bind="selectedGroup" />
 
+    <div v-else-if="selected === 'backup'" class="manage-section">
+      <h2>💾 Backup &amp; Restore</h2>
+      <p class="backup-help">Download all inventory data (items, categories, shelves, boxes and field options) as one file.</p>
+      <div class="manage-form">
+        <button type="button" class="btn-primary" :disabled="backupBusy" @click="downloadBackup">Download backup</button>
+      </div>
+      <p class="backup-help">Restoring replaces <strong>all</strong> current data with the contents of a backup file.</p>
+      <div class="manage-form">
+        <input type="file" accept=".json,application/json" aria-label="Backup file" :disabled="backupBusy" @change="restoreFile = $event.target.files[0] || null" />
+        <button type="button" class="btn-danger" :disabled="!restoreFile || backupBusy" @click="restoreBackup">Restore from file</button>
+      </div>
+    </div>
+
     <div v-else class="manage-section">
       <h2>📂 Categories</h2>
       <div class="manage-form">
@@ -36,8 +49,8 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue';
 import FieldOptionsCard from '../components/FieldOptionsCard.vue';
-import { categoriesService } from '../services/api.js';
-import { confirmAction, errorMessage, notifyError } from '../composables/useNotifications.js';
+import { backupService, categoriesService } from '../services/api.js';
+import { confirmAction, errorMessage, notifyError, notifyInfo } from '../composables/useNotifications.js';
 
 // One card per item family; `fields` are the catalog enum types shown in the item forms' dropdowns
 const FIELD_GROUPS = [
@@ -108,7 +121,8 @@ const FIELD_GROUPS = [
 
 const TABS = [
   ...FIELD_GROUPS.map(({ variant, title }) => ({ variant, label: title.replace(/ Fields$/, '') })),
-  { variant: 'categories', label: '📂 Categories' }
+  { variant: 'categories', label: '📂 Categories' },
+  { variant: 'backup', label: '💾 Backup' }
 ];
 
 const selected = ref('');
@@ -147,6 +161,50 @@ const deleteCategory = async (category) => {
   } catch (error) {
     console.error('Error deleting category:', error);
     notifyError(errorMessage(error, 'Could not delete the category.'));
+  }
+};
+
+const backupBusy = ref(false);
+const restoreFile = ref(null);
+
+const downloadBackup = async () => {
+  backupBusy.value = true;
+  try {
+    const response = await backupService.download();
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `inventory-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Error downloading backup:', error);
+    notifyError(errorMessage(error, 'Could not download the backup.'));
+  } finally {
+    backupBusy.value = false;
+  }
+};
+
+const restoreBackup = async () => {
+  const file = restoreFile.value;
+  if (!file) return;
+  const confirmed = await confirmAction({
+    title: `Restore "${file.name}"?`,
+    message: 'All current data will be replaced by the contents of this file. This cannot be undone, so download a backup first if you may need the current data.',
+    confirmLabel: 'Restore'
+  });
+  if (!confirmed) return;
+  backupBusy.value = true;
+  try {
+    await backupService.restore(file);
+    restoreFile.value = null;
+    notifyInfo('Backup restored.');
+    loadCategories();
+  } catch (error) {
+    console.error('Error restoring backup:', error);
+    notifyError(errorMessage(error, 'Could not restore the backup.'));
+  } finally {
+    backupBusy.value = false;
   }
 };
 
@@ -263,6 +321,26 @@ onMounted(loadCategories);
 
 .manage-view .manage-form .btn-primary:hover {
   background: #229954;
+}
+
+.manage-view .manage-form .btn-danger {
+  padding: 0.75rem;
+  background: #c0392b;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.manage-view .manage-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.manage-view .backup-help {
+  color: #555;
+  margin: 0 0 0.75rem 0;
 }
 
 .manage-view .manage-list {

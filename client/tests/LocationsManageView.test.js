@@ -16,9 +16,12 @@ enableAutoUnmount(afterEach);
 const SHELVES = [{ id: 's1', shelf_code: 'S01', location: 'Brown Kallax' }, { id: 's2', shelf_code: 'S02', location: 'Empty shelf' }];
 const BOXES = [{ id: 'b1', shelf_id: 's1', shelf_code: 'S01', storage_id: 'S01-B01', box_name: 'Big Box' }];
 
-async function mountView() {
+async function mountView(pill) {
   const wrapper = mountWithHost(LocationsManageView);
   await flushPromises();
+  if (pill) {
+    await wrapper.findAll('.choice').find((button) => button.text().includes(pill)).trigger('click');
+  }
   return wrapper;
 }
 
@@ -35,9 +38,32 @@ beforeEach(() => {
   locationsService.deleteBox.mockResolvedValue({ data: {} });
 });
 
+describe('opening a shelf', () => {
+  it('lists the shelves as buttons and shows nothing until one is clicked', async () => {
+    const wrapper = await mountView();
+    expect(wrapper.findAll('.choice').map((button) => button.text())).toEqual(['S01', 'S02', '➕ New shelf']);
+    expect(wrapper.text()).toContain('Choose a shelf to open');
+    expect(wrapper.find('.manage-section').exists()).toBe(false);
+    expect(wrapper.find('select').exists()).toBe(false);
+  });
+
+  it('opens only the clicked shelf with its own boxes', async () => {
+    const wrapper = await mountView();
+    await wrapper.findAll('.choice')[0].trigger('click');
+    expect(wrapper.findAll('.choice')[0].attributes('aria-pressed')).toBe('true');
+    expect(wrapper.get('.manage-section h2').text()).toContain('S01');
+    expect(wrapper.text()).toContain('Brown Kallax');
+    expect(wrapper.text()).toContain('S01-B01');
+    await wrapper.findAll('.choice')[1].trigger('click');
+    expect(wrapper.get('.manage-section h2').text()).toContain('S02');
+    expect(wrapper.text()).not.toContain('S01-B01');
+    expect(wrapper.text()).toContain('No boxes');
+  });
+});
+
 describe('deleting a box', () => {
   it('asks first, naming the box, and deletes it only after confirmation', async () => {
-    const wrapper = await mountView();
+    const wrapper = await mountView('S01');
     const button = wrapper.get('button[aria-label="Delete box S01-B01"]');
     await button.trigger('click');
     expect(confirmDialog(wrapper).text()).toContain('Delete box "S01-B01"?');
@@ -54,7 +80,7 @@ describe('deleting a box', () => {
 
   it('explains the failure, such as a box that still holds items', async () => {
     locationsService.deleteBox.mockRejectedValue({ response: { status: 409, data: { error: 'Request conflicts with existing data' } } });
-    const wrapper = await mountView();
+    const wrapper = await mountView('S01');
     await wrapper.get('button[aria-label="Delete box S01-B01"]').trigger('click');
     await confirmButton(wrapper).trigger('click');
     await flushPromises();
@@ -64,14 +90,14 @@ describe('deleting a box', () => {
 
 describe('deleting a shelf', () => {
   it('says so straight away when the shelf still has boxes, without a pointless confirmation', async () => {
-    const wrapper = await mountView();
+    const wrapper = await mountView('S01');
     await wrapper.get('button[aria-label="Delete shelf S01"]').trigger('click');
     expect(confirmDialog(wrapper).exists()).toBe(false);
     expect(toastTexts(wrapper)).toEqual(['Cannot delete a shelf that still has boxes. Delete its boxes first.']);
   });
 
   it('says plainly that shelf deletion is not available for an empty shelf', async () => {
-    const wrapper = await mountView();
+    const wrapper = await mountView('S02');
     await wrapper.get('button[aria-label="Delete shelf S02"]').trigger('click');
     expect(confirmDialog(wrapper).exists()).toBe(false);
     expect(toastTexts(wrapper)).toEqual(['Shelf deletion is not available yet.']);
@@ -82,7 +108,7 @@ describe('deleting a shelf', () => {
 describe('adding shelves and boxes', () => {
   it('shows a failure to add a shelf in the page and keeps what was typed', async () => {
     locationsService.createShelf.mockRejectedValue({ response: { status: 409, data: { error: 'Request conflicts with existing data' } } });
-    const wrapper = await mountView();
+    const wrapper = await mountView('New shelf');
     await wrapper.get('input[placeholder^="Shelf Code"]').setValue('S01');
     await wrapper.get('input[placeholder="Location/Description"]').setValue('Dup');
     await wrapper.get('button.btn-primary').trigger('click');
@@ -94,15 +120,37 @@ describe('adding shelves and boxes', () => {
 
   it('shows a failure to add a box in the page', async () => {
     locationsService.createBox.mockRejectedValue(new Error('Network Error'));
-    const wrapper = await mountView();
-    await wrapper.get('select').setValue('s1');
-    await wrapper.findAll('button.btn-primary')[1].trigger('click');
+    const wrapper = await mountView('S01');
+    await wrapper.get('button.btn-primary').trigger('click');
     await flushPromises();
     expect(toastTexts(wrapper)).toEqual(['Network Error']);
   });
 
+  it('adds a box to the open shelf without choosing the shelf again', async () => {
+    const wrapper = await mountView('S02');
+    expect(wrapper.get('.hint').text()).toContain('S02-B01');
+    await wrapper.get('input[placeholder^="Box Name"]').setValue('Screws');
+    await wrapper.get('button.btn-primary').trigger('click');
+    await flushPromises();
+    expect(locationsService.createBox).toHaveBeenCalledExactlyOnceWith('s2', null, 'Screws', '');
+    expect(wrapper.get('input[placeholder^="Box Name"]').element.value).toBe('');
+  });
+
+  it('opens a newly added shelf', async () => {
+    locationsService.createShelf.mockResolvedValue({ data: { id: 's3' } });
+    locationsService.getShelves
+      .mockResolvedValueOnce({ data: SHELVES })
+      .mockResolvedValueOnce({ data: [...SHELVES, { id: 's3', shelf_code: 'S03', location: 'Garage' }] });
+    const wrapper = await mountView('New shelf');
+    await wrapper.get('input[placeholder^="Shelf Code"]').setValue('S03');
+    await wrapper.get('input[placeholder="Location/Description"]').setValue('Garage');
+    await wrapper.get('button.btn-primary').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('.manage-section h2').text()).toContain('S03');
+  });
+
   it('adds a shelf and clears the form on success', async () => {
-    const wrapper = await mountView();
+    const wrapper = await mountView('New shelf');
     await wrapper.get('input[placeholder^="Shelf Code"]').setValue('S03');
     await wrapper.get('input[placeholder="Location/Description"]').setValue('Garage');
     await wrapper.get('button.btn-primary').trigger('click');

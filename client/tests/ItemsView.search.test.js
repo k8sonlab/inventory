@@ -101,6 +101,24 @@ describe('ItemsView search', () => {
     expect(wrapper.text()).toContain('M3 screw');
   });
 
+  it('filters rows by the shelf and box parts of the storage ID without another request', async () => {
+    const located = (name, storage_id) => ({ ...row(name), storage_id });
+    itemsService.getAll.mockResolvedValue({ data: [
+      located('Alpha', 'S01-B01'), located('Bravo', 'S01-B02'), located('Charlie', 'T21-B01'), located('Delta', null)
+    ] });
+    const wrapper = await mountView();
+    const shown = () => ['Alpha', 'Bravo', 'Charlie', 'Delta'].filter((name) => wrapper.text().includes(name));
+
+    await wrapper.get('input[aria-label="Filter by shelf"]').setValue('S01-');
+    expect(shown()).toEqual(['Alpha', 'Bravo']);
+    await wrapper.get('input[aria-label="Filter by box"]').setValue('b02');
+    expect(shown()).toEqual(['Bravo']);
+    await wrapper.get('input[aria-label="Filter by shelf"]').setValue('');
+    await wrapper.get('input[aria-label="Filter by box"]').setValue('B01');
+    expect(shown()).toEqual(['Alpha', 'Charlie']);
+    expect(itemsService.getAll).toHaveBeenCalledTimes(1);
+  });
+
   it('does not search after the view is unmounted', async () => {
     const wrapper = await mountView();
     await wrapper.get('input[type="text"]').setValue('M3');

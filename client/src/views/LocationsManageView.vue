@@ -2,63 +2,66 @@
   <div class="locations-manage-view">
     <h1>📍 Manage Locations</h1>
 
-    <div class="manage-section">
-      <h2>🏭 Shelves/Locations</h2>
+    <div class="choice-bar" role="group" aria-label="Shelves">
+      <button
+        v-for="shelf in shelves"
+        :key="shelf.id"
+        type="button"
+        class="choice"
+        :class="{ active: selected === shelf.id }"
+        :aria-pressed="selected === shelf.id"
+        @click="select(shelf.id)"
+      >{{ shelf.shelf_code }}</button>
+      <button
+        type="button"
+        class="choice"
+        :class="{ active: selected === NEW_SHELF }"
+        :aria-pressed="selected === NEW_SHELF"
+        @click="select(NEW_SHELF)"
+      >➕ New shelf</button>
+    </div>
+
+    <p v-if="!selected" class="empty-state">Choose a shelf to open, or add a new one.</p>
+
+    <div v-else-if="selected === NEW_SHELF" class="manage-section">
+      <h2>➕ New Shelf</h2>
       <div class="manage-form">
         <input v-model="newShelf.shelf_code" placeholder="Shelf Code (e.g., S01, T01)" />
         <input v-model="newShelf.location" placeholder="Location/Description" />
         <input v-model="newShelf.notes" placeholder="Notes" />
         <button @click="addShelf" class="btn-primary" :disabled="!newShelf.shelf_code.trim()">Add Shelf</button>
       </div>
-      <div class="manage-list">
-        <div v-if="shelves.length === 0" class="empty-state">No shelves</div>
-        <div v-for="shelf in shelves" :key="shelf.id" class="manage-item">
-          <div v-if="editing?.kind === 'shelf' && editing.id === shelf.id" class="item-content edit-row">
-            <strong>{{ shelf.shelf_code }}</strong>
-            <input v-model="editing.location" placeholder="Location/Description" />
-            <input v-model="editing.notes" placeholder="Notes" />
-          </div>
-          <div v-else class="item-content">
-            <strong>{{ shelf.shelf_code }}</strong>
-            <small>{{ shelf.location }} {{ shelf.notes ? '(' + shelf.notes + ')' : '' }}</small>
-          </div>
-          <template v-if="editing?.kind === 'shelf' && editing.id === shelf.id">
-            <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save shelf ${shelf.shelf_code}`">💾</button>
-            <button @click="editing = null" class="btn-icon" title="Cancel">✖️</button>
-          </template>
-          <button v-else @click="startEdit('shelf', shelf)" class="btn-icon" title="Edit" :aria-label="`Edit shelf ${shelf.shelf_code}`">✏️</button>
-          <button @click="deleteShelf(shelf.id)" class="btn-icon" title="Delete" :aria-label="`Delete shelf ${shelf.shelf_code}`">🗑️</button>
-        </div>
-      </div>
     </div>
 
-    <div class="manage-section">
-      <h2>📦 Boxes</h2>
+    <div v-else-if="selectedShelf" class="manage-section">
+      <h2>🏭 Shelf {{ selectedShelf.shelf_code }}</h2>
+      <div class="manage-item">
+        <div v-if="editing?.kind === 'shelf'" class="item-content edit-row">
+          <input v-model="editing.location" placeholder="Location/Description" />
+          <input v-model="editing.notes" placeholder="Notes" />
+        </div>
+        <div v-else class="item-content">
+          <strong>{{ selectedShelf.location || 'No location' }}</strong>
+          <small v-if="selectedShelf.notes">{{ selectedShelf.notes }}</small>
+        </div>
+        <template v-if="editing?.kind === 'shelf'">
+          <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save shelf ${selectedShelf.shelf_code}`">💾</button>
+          <button @click="editing = null" class="btn-icon" title="Cancel">✖️</button>
+        </template>
+        <button v-else @click="startEdit('shelf', selectedShelf)" class="btn-icon" title="Edit" :aria-label="`Edit shelf ${selectedShelf.shelf_code}`">✏️</button>
+        <button @click="deleteShelf(selectedShelf.id)" class="btn-icon" title="Delete" :aria-label="`Delete shelf ${selectedShelf.shelf_code}`">🗑️</button>
+      </div>
+
+      <h3>📦 Boxes</h3>
       <div class="manage-form">
-        <select v-model="newBox.shelf_id" placeholder="Select Shelf" required>
-          <option value="">Select Shelf</option>
-          <option v-for="shelf in shelves" :key="shelf.id" :value="shelf.id">
-            {{ shelf.shelf_code }} - {{ shelf.location }}
-          </option>
-        </select>
-        <input v-model="newBox.box_name" placeholder="Box Name (optional - auto-generated if empty)" />
-        <button @click="addBox" class="btn-primary" :disabled="!newBox.shelf_id">Add Box</button>
+        <input v-model="newBoxName" placeholder="Box Name (optional - auto-generated if empty)" />
+        <button @click="addBox" class="btn-primary">Add Box</button>
       </div>
-      <p v-if="newBox.shelf_id" class="hint">Auto-generates: <code>{{ nextBoxName }}</code></p>
-      
-      <div class="filter-section">
-        <label>View boxes for:</label>
-        <select v-model="filterShelfId">
-          <option value="">All Boxes</option>
-          <option v-for="shelf in shelves" :key="shelf.id" :value="shelf.id">
-            {{ shelf.shelf_code }} - {{ shelf.location }}
-          </option>
-        </select>
-      </div>
-      
+      <p class="hint">Auto-generates: <code>{{ nextBoxName }}</code></p>
+
       <div class="manage-list">
-        <div v-if="filteredBoxes.length === 0" class="empty-state">No boxes</div>
-        <div v-for="box in filteredBoxes" :key="box.id" class="manage-item">
+        <div v-if="selectedBoxes.length === 0" class="empty-state">No boxes</div>
+        <div v-for="box in selectedBoxes" :key="box.id" class="manage-item">
           <div v-if="editing?.kind === 'box' && editing.id === box.id" class="item-content edit-row">
             <strong>{{ box.storage_id }}</strong>
             <input v-model="editing.box_name" placeholder="Box Name" />
@@ -66,7 +69,7 @@
           </div>
           <div v-else class="item-content">
             <strong>{{ box.storage_id }}</strong>
-            <small>{{ box.box_name }}{{ box.box_type ? ' - ' + box.box_type : '' }} (Shelf: {{ box.shelf_code }})</small>
+            <small>{{ box.box_name }}{{ box.box_type ? ' - ' + box.box_type : '' }}</small>
           </div>
           <template v-if="editing?.kind === 'box' && editing.id === box.id">
             <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save box ${box.storage_id}`">💾</button>
@@ -85,12 +88,24 @@ import { computed, ref, onMounted } from 'vue';
 import { locationsService } from '../services/api.js';
 import { confirmAction, errorMessage, notifyError, notifyInfo } from '../composables/useNotifications.js';
 
+const NEW_SHELF = 'new';
+
+// A shelf id, NEW_SHELF, or '' while nothing is open
+const selected = ref('');
 const shelves = ref([]);
 const boxes = ref([]);
-const filterShelfId = ref('');
 const newShelf = ref({ shelf_code: '', location: '', notes: '' });
-const newBox = ref({ shelf_id: '', storage_id: '', box_name: '', box_type: '' });
+const newBoxName = ref('');
 const editing = ref(null);
+
+const selectedShelf = computed(() => shelves.value.find((shelf) => shelf.id === selected.value));
+const selectedBoxes = computed(() => boxes.value.filter((box) => box.shelf_id === selected.value));
+
+const select = (value) => {
+  selected.value = value;
+  editing.value = null;
+  newBoxName.value = '';
+};
 
 const startEdit = (kind, row) => {
   editing.value = kind === 'shelf'
@@ -116,11 +131,6 @@ const saveEdit = async () => {
   }
 };
 
-const filteredBoxes = computed(() => {
-  if (!filterShelfId.value) return boxes.value;
-  return boxes.value.filter(box => box.shelf_id === filterShelfId.value);
-});
-
 const loadShelves = async () => {
   try {
     const response = await locationsService.getShelves();
@@ -142,13 +152,15 @@ const loadBoxes = async () => {
 const addShelf = async () => {
   if (!newShelf.value.shelf_code.trim() || !newShelf.value.location.trim()) return;
   try {
-    await locationsService.createShelf(
+    const response = await locationsService.createShelf(
       newShelf.value.shelf_code,
       newShelf.value.location,
       newShelf.value.notes
     );
     newShelf.value = { shelf_code: '', location: '', notes: '' };
-    loadShelves();
+    await loadShelves();
+    // Open the new shelf so boxes can be added right away
+    if (response?.data?.id) select(response.data.id);
   } catch (error) {
     console.error('Error adding shelf:', error);
     notifyError(errorMessage(error, 'Could not add the shelf.'));
@@ -164,24 +176,16 @@ const deleteShelf = (id) => {
 };
 
 const nextBoxName = computed(() => {
-  if (!newBox.value.shelf_id) return '';
-  const shelf = shelves.value.find(s => s.id === newBox.value.shelf_id);
-  if (!shelf) return '';
-  const boxesInShelf = boxes.value.filter(b => b.shelf_id === newBox.value.shelf_id);
-  const nextNum = (boxesInShelf.length + 1).toString().padStart(2, '0');
-  return `${shelf.shelf_code}-B${nextNum}`;
+  if (!selectedShelf.value) return '';
+  const nextNum = (selectedBoxes.value.length + 1).toString().padStart(2, '0');
+  return `${selectedShelf.value.shelf_code}-B${nextNum}`;
 });
 
 const addBox = async () => {
-  if (!newBox.value.shelf_id) return;
+  if (!selectedShelf.value) return;
   try {
-    await locationsService.createBox(
-      newBox.value.shelf_id,
-      null,
-      newBox.value.box_name || '',
-      newBox.value.box_type || ''
-    );
-    newBox.value = { shelf_id: '', storage_id: '', box_name: '', box_type: '' };
+    await locationsService.createBox(selectedShelf.value.id, null, newBoxName.value || '', '');
+    newBoxName.value = '';
     loadBoxes();
   } catch (error) {
     console.error('Error adding box:', error);
@@ -219,6 +223,28 @@ onMounted(() => {
   margin-bottom: 30px;
   font-size: 28px;
   color: #2c3e50;
+}
+
+.choice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 20px;
+}
+
+.choice {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  background: white;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.choice.active {
+  background: #3498db;
+  border-color: #3498db;
+  color: white;
 }
 
 .manage-section {
@@ -299,37 +325,10 @@ onMounted(() => {
   color: #2c3e50;
 }
 
-.filter-section {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: 12px;
-  background: #f9f9f9;
-  border: 1px solid #ecf0f1;
-  border-radius: 4px;
-}
-
-.filter-section label {
-  font-size: 14px;
-  font-weight: 500;
+.manage-section h3 {
+  margin: 20px 0 15px;
+  font-size: 16px;
   color: #34495e;
-  white-space: nowrap;
-}
-
-.filter-section select {
-  flex: 1;
-  min-width: 200px;
-  padding: 8px;
-  border: 1px solid #bdc3c7;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.filter-section select:focus {
-  outline: none;
-  border-color: #3498db;
-  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
 }
 
 .manage-list {

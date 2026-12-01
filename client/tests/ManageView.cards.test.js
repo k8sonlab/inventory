@@ -46,7 +46,7 @@ describe('ManageView field cards', () => {
     await flushPromises();
     expect(wrapper.findAll('.family-bar button').map((b) => b.text())).toEqual([
       '📦 Other Items', '🔌 Cable', '🏎️ RC Parts', '🔩 Screw', '⚙️ Nut', '⚪ Washers & Bearings', '🔋 Battery', '🛢️ Oil/Paste',
-      '📂 Categories'
+      '📂 Categories', '💾 Backup'
     ]);
     expect(wrapper.find('.manage-section').exists()).toBe(false);
     expect(choices(await open(wrapper, 'RC Parts'))).toEqual(['RC Company', 'RC Model']);
