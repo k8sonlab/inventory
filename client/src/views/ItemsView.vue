@@ -7,6 +7,20 @@
         placeholder="Search items..."
         @keydown.enter.prevent="handleSearch"
       />
+      <input
+        v-model="shelfFilter"
+        type="text"
+        class="location-filter"
+        placeholder="Shelf (e.g. S01)"
+        aria-label="Filter by shelf"
+      />
+      <input
+        v-model="boxFilter"
+        type="text"
+        class="location-filter"
+        placeholder="Box (e.g. B03)"
+        aria-label="Filter by box"
+      />
       <select v-model="filterCategory" @change="load()">
         <option value="">All Categories</option>
         <option v-for="cat in categories" :key="cat.id" :value="cat.id">
@@ -23,7 +37,7 @@
     <div v-if="!filterCategory" class="category-summary">
       <div class="summary-header">
         <h3>Browse by category</h3>
-        <span>{{ items.length }} matches</span>
+        <span>{{ visibleItems.length }} matches</span>
       </div>
       <div class="summary-grid">
         <button
@@ -42,7 +56,7 @@
     <div v-else class="items-list">
       <ItemsTable
         v-model="page"
-        :items="items"
+        :items="visibleItems"
         :category-id="filterCategory"
         :category-name="currentCategory?.name ?? ''"
         :search-query="query"
@@ -51,7 +65,7 @@
         @view-notes="openNotes"
         @quantity-updated="updateQuantity"
       />
-      <div v-if="items.length === 0 && !error && !loading" class="empty-state">
+      <div v-if="visibleItems.length === 0 && !error && !loading" class="empty-state">
         <p>No items found. Try adjusting your search filters or add a new item.</p>
       </div>
     </div>
@@ -109,9 +123,26 @@ const { items, loading, error, query, load, searchNow } = useItemsSearch(filterC
 
 const currentCategory = computed(() => categories.value.find((cat) => cat.id === filterCategory.value));
 
+// Storage IDs look like "S01-B03": the shelf is the part before the dash, the box the part after it
+const shelfFilter = ref('');
+const boxFilter = ref('');
+
+const normalizeLocationFilter = (value) => value.trim().replace(/-+$/, '').replace(/^-+/, '').toLowerCase();
+
+const visibleItems = computed(() => {
+  const shelf = normalizeLocationFilter(shelfFilter.value);
+  const box = normalizeLocationFilter(boxFilter.value);
+  if (!shelf && !box) return items.value;
+  return items.value.filter((item) => {
+    const [itemShelf = '', ...rest] = String(item.storage_id || '').toLowerCase().split('-');
+    const itemBox = rest.join('-');
+    return itemShelf.startsWith(shelf) && itemBox.startsWith(box);
+  });
+});
+
 const categorySummary = computed(() => {
   const counts = {};
-  items.value.forEach((item) => {
+  visibleItems.value.forEach((item) => {
     const categoryId = item.category_id || item.category_name;
     if (!categoryId) return;
     counts[categoryId] = (counts[categoryId] || 0) + 1;
@@ -214,7 +245,7 @@ watch(() => props.selectedCategory, (newValue) => {
   load();
 });
 
-watch(filterCategory, () => {
+watch([filterCategory, shelfFilter, boxFilter], () => {
   page.value = 1;
 });
 </script>
@@ -301,6 +332,11 @@ watch(filterCategory, () => {
   min-width: 150px;
 }
 
+.search-bar input.location-filter {
+  flex: 0 1 140px;
+  min-width: 110px;
+}
+
 .search-bar input:focus,
 .search-bar select:focus {
   outline: none;
@@ -347,6 +383,7 @@ watch(filterCategory, () => {
   }
 
   .search-bar input,
+  .search-bar input.location-filter,
   .search-bar select {
     min-width: 100%;
   }
