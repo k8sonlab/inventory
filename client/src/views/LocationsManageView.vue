@@ -2,23 +2,13 @@
   <div class="locations-manage-view">
     <h1>📍 Manage Locations</h1>
 
-    <div class="choice-bar" role="group" aria-label="Shelves">
-      <button
-        v-for="shelf in shelves"
-        :key="shelf.id"
-        type="button"
-        class="choice"
-        :class="{ active: selected === shelf.id }"
-        :aria-pressed="selected === shelf.id"
-        @click="select(shelf.id)"
-      >{{ shelf.shelf_code }}</button>
-      <button
-        type="button"
-        class="choice"
-        :class="{ active: selected === NEW_SHELF }"
-        :aria-pressed="selected === NEW_SHELF"
-        @click="select(NEW_SHELF)"
-      >➕ New shelf</button>
+    <div class="shelf-picker">
+      <label for="shelf-select">Shelf</label>
+      <select id="shelf-select" :value="selected" @change="select($event.target.value)">
+        <option value="" disabled>Choose a shelf…</option>
+        <option v-for="shelf in shelves" :key="shelf.id" :value="shelf.id">{{ shelf.shelf_code }}{{ shelf.location ? ' - ' + shelf.location : '' }}</option>
+        <option :value="NEW_SHELF">➕ New shelf</option>
+      </select>
     </div>
 
     <p v-if="!selected" class="empty-state">Choose a shelf to open, or add a new one.</p>
@@ -266,26 +256,25 @@ onMounted(() => {
   color: #2c3e50;
 }
 
-.choice-bar {
+.shelf-picker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 20px;
 }
 
-.choice {
-  padding: 0.5rem 1rem;
-  border: 1px solid #ccc;
-  border-radius: 999px;
-  background: white;
-  cursor: pointer;
-  font-size: 0.95rem;
+.shelf-picker label {
+  font-weight: 600;
+  color: #34495e;
 }
 
-.choice.active {
-  background: #3498db;
-  border-color: #3498db;
-  color: white;
+.shelf-picker select {
+  min-width: 260px;
+  padding: 10px;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 14px;
+  background: white;
 }
 
 .manage-section {
