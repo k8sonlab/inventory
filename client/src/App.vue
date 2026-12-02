@@ -3,19 +3,7 @@
     <header>
       <div class="header-row">
         <h1>📦 Inventory Manager</h1>
-        <div class="header-tools">
-          <button
-            type="button"
-            class="theme-toggle"
-            :title="`Theme: ${THEME_LABELS[theme]} (click to change)`"
-            :aria-label="`Theme: ${THEME_LABELS[theme]}. Click to change.`"
-            @click="cycleTheme"
-          >
-            <AppIcon :name="THEME_ICONS[theme]" />
-            <span class="theme-label">{{ THEME_LABELS[theme] }}</span>
-          </button>
-          <span class="app-version">{{ appVersion }}</span>
-        </div>
+        <SettingsMenu :version="appVersion" :active="isSettingsPage" />
       </div>
       <nav aria-label="Main">
         <router-link to="/items" exact-active-class="active">Items</router-link>
@@ -26,8 +14,6 @@
           class="category-link"
           exact-active-class="active"
         >{{ cat.name }}</router-link>
-        <router-link :to="{ name: 'locations' }" class="nav-admin" exact-active-class="active">Manage Locations</router-link>
-        <router-link :to="{ name: 'manage' }" exact-active-class="active">Manage</router-link>
       </nav>
     </header>
 
@@ -47,14 +33,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import AppIcon from './components/AppIcon.vue';
+import SettingsMenu from './components/SettingsMenu.vue';
 import NotificationHost from './components/NotificationHost.vue';
-import { useTheme } from './composables/useTheme.js';
 import { categoriesService } from './services/api.js';
-
-const { theme, cycleTheme } = useTheme();
-const THEME_ICONS = { auto: 'auto', light: 'sun', dark: 'moon' };
-const THEME_LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
 const buildVersion = import.meta.env.VITE_APP_VERSION || 'dev';
 const appVersion = /^\d+\.\d+\.\d+/.test(buildVersion) ? `v${buildVersion}` : buildVersion;
@@ -67,6 +48,8 @@ const ready = ref(false);
 
 const slugify = (name) => name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
 const categoryRoute = (category) => ({ name: 'items', params: { category: slugify(category.name) } });
+
+const isSettingsPage = computed(() => route.name === 'locations' || route.name === 'manage');
 
 const selectedCategory = computed(() => {
   const slug = route.params.category;
@@ -119,53 +102,12 @@ header h1 {
   letter-spacing: -0.01em;
 }
 
-.header-tools {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.6rem;
-}
-
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 32px;
-  padding: 0.2rem 0.65rem;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.theme-toggle:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
-.app-version {
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 /* Tabs: the current page is marked by an accent underline instead of a filled button */
 nav {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   gap: 0.15rem;
-}
-
-nav a.nav-admin {
-  margin-left: auto;
 }
 
 nav a {
@@ -178,11 +120,6 @@ nav a {
   transition: color 0.15s, border-color 0.15s, background 0.15s;
   font-size: 0.92rem;
   font-weight: 500;
-}
-
-nav a.nav-admin ~ a.nav-admin,
-nav a.nav-admin + a {
-  margin-left: 0;
 }
 
 nav a:hover {
@@ -206,20 +143,6 @@ main {
     padding: 0.6rem 1rem 0;
   }
 
-  .header-tools {
-    margin-bottom: 0.5rem;
-  }
-
-  .theme-label {
-    display: none;
-  }
-
-  .theme-toggle {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
-  }
-
   header h1 {
     margin: 0 0 0.5rem 0;
     font-size: 1.25rem;
@@ -238,10 +161,6 @@ main {
     flex: 0 0 auto;
     white-space: nowrap;
     padding: 0.7rem 0.9rem;
-  }
-
-  nav a.nav-admin {
-    margin-left: 0;
   }
 
   main {

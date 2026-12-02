@@ -53,19 +53,22 @@ describe('theme', () => {
     blocked.mockRestore();
   });
 
-  it('is changed from the header button', async () => {
+  it('is changed from the settings menu', async () => {
     categoriesService.getAll.mockResolvedValue({ data: [] });
     const router = createAppRouter(createMemoryHistory());
     router.push('/items');
     await router.isReady();
     const wrapper = mount(App, { global: { plugins: [router] } });
     await flushPromises();
-    const button = wrapper.get('.theme-toggle');
-    expect(button.attributes('aria-label')).toContain('Auto');
-    await button.trigger('click');
-    expect(button.attributes('aria-label')).toContain('Light');
+    await wrapper.get('.settings-toggle').trigger('click');
+    const option = (label) => wrapper.findAll('.theme-option').find((o) => o.text() === label);
+    expect(option('Auto').attributes('aria-checked')).toBe('true');
+    await option('Dark').trigger('click');
+    expect(root.getAttribute('data-theme')).toBe('dark');
+    expect(option('Dark').attributes('aria-checked')).toBe('true');
+    await option('Light').trigger('click');
     expect(root.getAttribute('data-theme')).toBe('light');
-    await button.trigger('click');
-    expect(button.attributes('aria-label')).toContain('Dark');
+    await option('Auto').trigger('click');
+    expect(root.hasAttribute('data-theme')).toBe(false);
   });
 });
