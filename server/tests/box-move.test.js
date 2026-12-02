@@ -40,3 +40,28 @@ test('moving a box renumbers it on the target shelf and items follow', async () 
   assert.equal(after.location, 'Shed');
   assert.equal(await Box.move('missing', b.id), null);
 });
+
+test('new boxes use the lowest free number on the shelf', async () => {
+  const shelf = await Shelf.create('GAP', 'Attic');
+  const b1 = await Box.create(shelf.id);
+  const b2 = await Box.create(shelf.id);
+  const b3 = await Box.create(shelf.id);
+  assert.deepEqual([b1, b2, b3].map((b) => b.storage_id), ['GAP-B01', 'GAP-B02', 'GAP-B03']);
+
+  // B01 and B03 exist -> B02 is reused
+  await Box.delete(b2.id);
+  assert.equal((await Box.create(shelf.id)).storage_id, 'GAP-B02');
+
+  // B01..B03 exist -> B04
+  assert.equal((await Box.create(shelf.id)).storage_id, 'GAP-B04');
+
+  // A moved box also takes the lowest free number on its new shelf
+  const other = await Shelf.create('GAP2', 'Cellar');
+  const x = await Box.create(other.id);
+  await Box.create(other.id);
+  await Box.delete(x.id);
+  const moved = await Box.move(b1.id, other.id);
+  assert.equal(moved.storage_id, 'GAP2-B01');
+  // ...and leaves its old number free for the next box on the first shelf
+  assert.equal((await Box.create(shelf.id)).storage_id, 'GAP-B01');
+});

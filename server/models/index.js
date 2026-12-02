@@ -220,11 +220,7 @@ export class Box {
       const shelf = await Shelf.getById(shelf_id);
       if (!shelf) throw new Error('Shelf not found');
       
-      // Get existing boxes for this shelf to determine next number
-      const existingBoxes = await Box.getByShelfId(shelf_id);
-      const nextNum = (existingBoxes.length + 1).toString().padStart(2, '0');
-      
-      finalStorageId = `${shelf.shelf_code}-B${nextNum}`;
+      finalStorageId = await Box.nextStorageId(shelf);
       finalBoxName = finalBoxName || finalStorageId;
     }
     
@@ -250,7 +246,17 @@ export class Box {
     return await queryOne(`SELECT b.*, s.shelf_code, s.location FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id WHERE b.id = ${isPostgresDB() ? '$1' : '?'}`, [id]);
   }
 
-  // Move a box to another shelf. The box gets the next free number on the target shelf
+  // Lowest free box number on a shelf: B01, B03 exist -> B02; B01..B03 exist -> B04
+  static async nextStorageId(shelf) {
+    let n = 1;
+    for (;;) {
+      const candidate = `${shelf.shelf_code}-B${String(n).padStart(2, '0')}`;
+      if (!(await Box.getByStorageId(candidate))) return candidate;
+      n += 1;
+    }
+  }
+
+  // Move a box to another shelf. The box gets the lowest free number on the target shelf
   // (e.g. S01-B03 -> T01-B05). Items reference the box by id, so they follow automatically.
   static async move(id, target_shelf_id) {
     const ph = (n) => (isPostgresDB() ? `$${n}` : '?');
@@ -260,18 +266,7 @@ export class Box {
     if (!shelf) throw new Error('Target shelf not found');
     if (box.shelf_id === shelf.id) return await Box.getWithShelf(id);
 
-    const prefix = `${shelf.shelf_code}-B`;
-    const siblings = await Box.getByShelfId(shelf.id);
-    let next = siblings.reduce((max, b) => {
-      const id = String(b.storage_id || '');
-      const num = id.startsWith(prefix) ? Number(id.slice(prefix.length)) : NaN;
-      return Number.isInteger(num) ? Math.max(max, num) : max;
-    }, 0) + 1;
-    let storage_id = `${prefix}${String(next).padStart(2, '0')}`;
-    while (await Box.getByStorageId(storage_id)) {
-      next += 1;
-      storage_id = `${prefix}${String(next).padStart(2, '0')}`;
-    }
+    const storage_id = await Box.nextStorageId(shelf);
 
     // Keep auto-generated names in sync with the new number; custom names are left alone
     const box_name = !box.box_name || box.box_name === box.storage_id ? storage_id : box.box_name;
