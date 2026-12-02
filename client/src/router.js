@@ -8,7 +8,7 @@ export const routes = [
   { path: '/', redirect: '/items' },
   { path: '/items/:category?', name: 'items', component: ItemsView },
   { path: '/locations', name: 'locations', component: LocationsManageView },
-  { path: '/manage', name: 'manage', component: ManageView },
+  { path: '/manage/:section?', name: 'manage', component: ManageView },
   { path: '/:pathMatch(.*)*', redirect: '/items' }
 ];
 

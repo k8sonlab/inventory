@@ -1,0 +1,213 @@
+<template>
+  <div ref="root" class="settings">
+    <button
+      ref="toggle"
+      type="button"
+      class="settings-toggle"
+      :class="{ open, active }"
+      aria-label="Settings"
+      aria-haspopup="true"
+      :aria-expanded="open"
+      aria-controls="settings-panel"
+      @click="open = !open"
+    >
+      <AppIcon name="cog" />
+    </button>
+
+    <div v-if="open" id="settings-panel" class="settings-panel">
+      <p class="settings-heading">Manage</p>
+      <router-link v-for="link in LINKS" :key="link.label" :to="link.to" class="settings-link" exact-active-class="current" @click="close()">
+        <AppIcon :name="link.icon" />
+        {{ link.label }}
+      </router-link>
+
+      <hr />
+      <p class="settings-heading" id="theme-heading">Theme</p>
+      <div class="theme-options" role="radiogroup" aria-labelledby="theme-heading">
+        <button
+          v-for="option in THEME_OPTIONS"
+          :key="option.value"
+          type="button"
+          role="radio"
+          class="theme-option"
+          :class="{ on: theme === option.value }"
+          :aria-checked="theme === option.value"
+          @click="setTheme(option.value)"
+        >{{ option.label }}</button>
+      </div>
+
+      <hr />
+      <p class="settings-version">Inventory Manager · {{ version }}</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import AppIcon from './AppIcon.vue';
+import { useTheme } from '../composables/useTheme.js';
+
+defineProps({
+  version: { type: String, default: '' },
+  // Highlights the cog while one of the pages inside the menu is open
+  active: { type: Boolean, default: false }
+});
+
+const LINKS = [
+  { label: 'Manage Locations', icon: 'pin', to: { name: 'locations' } },
+  { label: 'Categories', icon: 'list', to: { name: 'manage', params: { section: 'categories' } } },
+  { label: 'Field options', icon: 'sliders', to: { name: 'manage' } },
+  { label: 'Backup & restore', icon: 'download', to: { name: 'manage', params: { section: 'backup' } } }
+];
+const THEME_OPTIONS = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' }
+];
+
+const { theme, setTheme } = useTheme();
+const route = useRoute();
+const open = ref(false);
+const root = ref(null);
+const toggle = ref(null);
+
+const close = (returnFocus = false) => {
+  open.value = false;
+  if (returnFocus) toggle.value?.focus();
+};
+
+// Clicking anywhere else closes the menu
+const onOutsideClick = (event) => {
+  if (open.value && root.value && !root.value.contains(event.target)) close();
+};
+
+// Escape closes it wherever the focus is (on the cog or inside the menu) and puts the focus back on the cog
+const onKeydown = (event) => {
+  if (open.value && event.key === 'Escape') close(true);
+};
+
+watch(() => route.fullPath, () => close());
+onMounted(() => {
+  document.addEventListener('click', onOutsideClick);
+  document.addEventListener('keydown', onKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onOutsideClick);
+  document.removeEventListener('keydown', onKeydown);
+});
+</script>
+
+<style scoped>
+.settings {
+  position: relative;
+  margin-bottom: 0.6rem;
+}
+
+.settings-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.settings-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.settings-toggle.open,
+.settings-toggle.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.settings-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  width: min(270px, calc(100vw - 2rem));
+  padding: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.settings-heading {
+  margin: 0;
+  padding: 0.35rem 0.7rem 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.settings-link:hover {
+  background: var(--surface-2);
+}
+
+.settings-link.current {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+hr {
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.theme-options {
+  display: flex;
+  margin: 0.2rem 0.5rem 0.4rem;
+  padding: 3px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.theme-option {
+  flex: 1;
+  min-height: 36px;
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.theme-option.on {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.settings-version {
+  margin: 0;
+  padding: 0.3rem 0.7rem 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+</style>
