@@ -65,6 +65,9 @@ export const locationsService = {
   updateBox(id, { box_name, box_type }) {
     return api.put(`/locations/boxes/${id}`, { box_name, box_type });
   },
+  moveBox(id, shelf_id) {
+    return api.put(`/locations/boxes/${id}/move`, { shelf_id });
+  },
   deleteBox(id) {
     return api.delete(`/locations/boxes/${id}`);
   }

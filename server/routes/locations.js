@@ -75,6 +75,18 @@ router.put('/boxes/:id', async (req, res) => {
   }
 });
 
+router.put('/boxes/:id/move', async (req, res) => {
+  try {
+    const { shelf_id } = req.body;
+    if (!shelf_id) return res.status(400).json({ error: 'shelf_id is required' });
+    const box = await Box.move(req.params.id, shelf_id);
+    if (!box) return res.status(404).json({ error: 'Box not found' });
+    res.json(box);
+  } catch (error) {
+    sendError(res, error, 400);
+  }
+});
+
 router.delete('/boxes/:id', async (req, res) => {
   try {
     const box = await Box.delete(req.params.id);
