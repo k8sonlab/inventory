@@ -163,7 +163,7 @@ const save = async () => {
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 500;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .form-group input,
@@ -171,7 +171,7 @@ const save = async () => {
 .form-group textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 1rem;
   font-family: inherit;
@@ -181,7 +181,7 @@ const save = async () => {
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #3498db;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
 }
 
@@ -229,7 +229,7 @@ const save = async () => {
 }
 
 .btn-primary {
-  background: #27ae60;
+  background: var(--accent-solid);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
@@ -237,7 +237,7 @@ const save = async () => {
 }
 
 .btn-primary:hover {
-  background: #229954;
+  background: var(--accent-solid-hover);
 }
 
 .btn-primary:disabled {
@@ -246,7 +246,7 @@ const save = async () => {
 }
 
 .btn-secondary {
-  background: #95a5a6;
+  background: var(--text-muted);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
@@ -254,7 +254,7 @@ const save = async () => {
 }
 
 .btn-secondary:hover {
-  background: #7f8c8d;
+  background: var(--text-muted);
 }
 
 @media (max-width: 900px) {

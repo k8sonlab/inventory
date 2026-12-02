@@ -1,5 +1,14 @@
 <template>
   <div>
+    <div class="mobile-sort">
+      <label for="mobile-sort-key">Sort by</label>
+      <select id="mobile-sort-key" :value="sortBy" @change="toggleSort($event.target.value, true)">
+        <option v-for="option in sortOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+      </select>
+      <button type="button" class="sort-direction" :aria-label="sortOrder === 'asc' ? 'Ascending' : 'Descending'" @click="toggleSort(sortBy)">
+        {{ sortOrder === 'asc' ? '↑' : '↓' }}
+      </button>
+    </div>
     <table class="items-table">
       <thead>
         <tr>
@@ -24,22 +33,22 @@
       </thead>
       <tbody>
         <tr v-for="item in pageItems" :key="item.id" class="item-row" :class="ROW_CLASSES[item.source_type]">
-          <td v-for="column in columns" :key="column.key" :class="[column.cellClass, column.statusClass?.(item)]">
+          <td v-for="column in columns" :key="column.key" :data-label="column.label" :class="[column.cellClass, column.statusClass?.(item), { empty: isBlank(column.value(item)) }]">
             {{ column.value(item) }}
           </td>
-          <td class="storage">{{ STORAGE_COLUMN.value(item) }}</td>
-          <td class="quantity">
+          <td class="storage" data-label="Storage">{{ STORAGE_COLUMN.value(item) }}</td>
+          <td class="quantity" data-label="Qty">
             <QuantityEditor :key="`${item.source_type}:${item.id}`" :item="item" @updated="emit('quantity-updated', item, $event)" />
           </td>
           <td class="details">
             <div class="details-cell">
-              <button v-if="item.notes" class="notes-btn" title="Click to view notes" @click="emit('view-notes', item)">📝</button>
+              <button v-if="item.notes" class="notes-btn" title="Click to view notes" @click="emit('view-notes', item)"><AppIcon name="note" /></button>
               <span v-if="notesMatchSearch(item)" class="badge-match" title="Match found in notes">📄</span>
             </div>
           </td>
           <td class="actions">
-            <button class="btn-icon" title="Edit" @click="emit('edit', item)">✏️</button>
-            <button class="btn-icon" title="Delete" :aria-label="`Delete ${itemName(item)}`" @click="emit('delete', item)">🗑️</button>
+            <button class="btn-icon" title="Edit" :aria-label="`Edit ${itemName(item)}`" @click="emit('edit', item)"><AppIcon name="edit" /></button>
+            <button class="btn-icon" title="Delete" :aria-label="`Delete ${itemName(item)}`" @click="emit('delete', item)"><AppIcon name="trash" /></button>
           </td>
         </tr>
       </tbody>
@@ -69,6 +78,7 @@
 </template>
 
 <script setup>
+import AppIcon from './AppIcon.vue';
 import { computed, ref, watch } from 'vue';
 import QuantityEditor from './QuantityEditor.vue';
 import { STORAGE_COLUMN, defaultSortKey, resolveTableKind, sortItems } from '../config/tableColumns.js';
@@ -106,8 +116,17 @@ watch(() => props.categoryId, () => {
   sortOrder.value = 'asc';
 });
 
-const toggleSort = (key) => {
-  if (sortBy.value === key) {
+const sortOptions = computed(() => [
+  ...columns.value.map((column) => ({ key: column.key, label: column.label })),
+  { key: 'storage', label: 'Storage' },
+  { key: 'quantity', label: 'Qty' }
+]);
+
+const toggleSort = (key, fromSelect = false) => {
+  if (fromSelect) {
+    chosenSort.value = key;
+    sortOrder.value = 'asc';
+  } else if (sortBy.value === key) {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
   } else {
     chosenSort.value = key;
@@ -132,6 +151,8 @@ watch(totalPages, (total) => {
 const notesMatchSearch = (item) =>
   Boolean(props.searchQuery && item.notes && item.notes.toLowerCase().includes(props.searchQuery.toLowerCase()));
 
+const isBlank = (value) => value === '-' || value === '' || value === null || value === undefined;
+
 const itemName = (item) => item.display_name || item.name || item.item_code || item.size || 'item';
 </script>
 
@@ -143,72 +164,54 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .items-table thead {
-  background: #f8f9fa;
-  border-bottom: 2px solid #ddd;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--border);
 }
 
 .items-table th {
   padding: 1rem;
   text-align: left;
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .item-row {
-  border-bottom: 1px solid #eee;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   transition: background 0.2s;
 }
 
 .item-row:hover {
-  background: #f8f9fa;
+  background: var(--surface-2);
+}
+
+/* Category is shown by a coloured edge instead of tinting the whole row */
+.item-row td:first-child {
+  box-shadow: inset 4px 0 0 var(--edge, transparent);
 }
 
 .item-row.rc-part {
-  background: #e3f2fd;
-}
-
-.item-row.rc-part:hover {
-  background: #bbdefb;
+  --edge: var(--cat-rc);
 }
 
 .item-row.screw {
-  background: #fff3e0;
-}
-
-.item-row.screw:hover {
-  background: #ffe0b2;
+  --edge: var(--cat-screw);
 }
 
 .item-row.nut {
-  background: #e8f5e9;
-}
-
-.item-row.nut:hover {
-  background: #c8e6c9;
+  --edge: var(--cat-nut);
 }
 
 .item-row.bearing {
-  background: #f3e5f5;
-}
-
-.item-row.bearing:hover {
-  background: #e1bee7;
+  --edge: var(--cat-bearing);
 }
 
 .item-row.oil-paste {
-  background: #f0f4c3;
-}
-
-.item-row.oil-paste:hover {
-  background: #e6f0a8;
+  --edge: var(--cat-oil);
 }
 
 .item-row.battery {
-  background: #e8d4f1;
-}
-
-.item-row.battery:hover {
-  background: #dfc4ea;
+  --edge: var(--cat-battery);
 }
 
 /* Expiration date styling */
@@ -217,14 +220,14 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .expiration-date.expired {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: var(--danger-soft);
+  color: var(--danger-hover);
   font-weight: 600;
 }
 
 .expiration-date.expiring-soon {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--warning-soft);
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -259,11 +262,11 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .items-table th.sortable:hover {
-  background: #e8eef7;
+  background: var(--surface-2);
 }
 
 .items-table th.sortable.active {
-  background: #d4dce8;
+  background: var(--accent-soft);
   font-weight: 600;
 }
 
@@ -274,28 +277,28 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 
 .item-name {
   font-weight: 500;
-  color: #2c3e50;
+  color: var(--text);
   word-break: break-word;
 }
 
 .company, .model, .code {
-  color: #2c5aa0;
+  color: var(--accent);
   font-weight: 500;
 }
 
 .storage {
-  color: #555;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .quantity {
   font-weight: 600;
-  color: #27ae60;
+  color: var(--success);
 }
 
 .details {
   font-size: 0.85rem;
-  color: #7f8c8d;
+  color: var(--text-muted);
 }
 
 .details-cell {
@@ -345,13 +348,13 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
   align-items: center;
   margin-top: 2rem;
   padding: 1.5rem;
-  background: #f9f9f9;
+  background: var(--surface-2);
   border-radius: 8px;
 }
 
 .pagination-info {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -364,7 +367,7 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .btn-pagination {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
   border: none;
   padding: 0.5rem 1rem;
@@ -375,11 +378,11 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .btn-pagination:hover:not(:disabled) {
-  background: #2980b9;
+  background: var(--accent-hover);
 }
 
 .btn-pagination:disabled {
-  background: #bdc3c7;
+  background: var(--border-strong);
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -390,9 +393,9 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .page-number {
-  background: white;
-  color: #3498db;
-  border: 1px solid #3498db;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
   padding: 0.4rem 0.7rem;
   border-radius: 4px;
   cursor: pointer;
@@ -402,22 +405,124 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .page-number:hover {
-  background: #ecf0f1;
+  background: var(--surface-2);
 }
 
 .page-number.active {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
 }
 
+.mobile-sort {
+  display: none;
+}
+
+/* Phones: every row becomes a card, so storage and quantity are never hidden off-screen */
 @media (max-width: 768px) {
-  .items-table {
-    font-size: 0.85rem;
+  .mobile-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
-  .items-table th,
-  .items-table td {
-    padding: 0.5rem;
+  .mobile-sort select {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 0.5rem;
+  }
+
+  .sort-direction {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .items-table,
+  .items-table tbody {
+    display: block;
+  }
+
+  .items-table thead {
+    display: none;
+  }
+
+  .items-table tr.item-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem;
+    margin-bottom: 0.6rem;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--edge, var(--border));
+    border-radius: 8px;
+  }
+
+  .items-table .item-row td:first-child {
+    box-shadow: none;
+  }
+
+  .items-table td,
+  .items-table td.size,
+  .items-table td.company,
+  .items-table td.model,
+  .items-table td.type,
+  .items-table td.mah,
+  .items-table td.rechargeable,
+  .items-table td.expiration-date {
+    display: block;
+    padding: 0;
+    white-space: normal;
+    font-size: 0.9rem;
+  }
+
+  /* First column is the item's title; the other attributes are small "label: value" chips */
+  .items-table td:first-child {
+    flex: 1 1 100%;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .items-table td[data-label]:not(:first-child):not(.storage):not(.quantity)::before {
+    content: attr(data-label) ': ';
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  /* Blank attributes are hidden instead of showing "Head Type: -" */
+  .items-table td.empty:not(:first-child) {
+    display: none;
+  }
+
+  .items-table td.storage {
+    flex: 1 1 100%;
+    margin-top: 0.25rem;
+  }
+
+  .items-table td.storage::before {
+    content: '📍 ';
+  }
+
+  .items-table td.quantity {
+    margin-right: auto;
+  }
+
+  .items-table td.details:empty,
+  .items-table td.details .details-cell:empty {
+    display: none;
+  }
+
+  .items-table td.actions {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .btn-icon,
+  .notes-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.15rem;
   }
 }
 </style>

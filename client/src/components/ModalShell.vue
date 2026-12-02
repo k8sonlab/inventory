@@ -37,7 +37,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -46,9 +46,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
 }
 
 .modal-box {
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-lg);
   max-width: 600px;
   width: 100%;
   max-height: 90vh;
@@ -76,12 +76,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--border);
 }
 
 .modal-header h2 {
   margin: 0;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .close-btn {
@@ -89,7 +89,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
   border: none;
   font-size: 1.5rem;
   cursor: pointer;
-  color: #7f8c8d;
+  color: var(--text-muted);
   transition: color 0.2s;
   padding: 0;
   width: 30px;
@@ -100,6 +100,6 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
 }
 
 .close-btn:hover {
-  color: #2c3e50;
+  color: var(--text);
 }
 </style>

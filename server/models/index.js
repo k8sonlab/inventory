@@ -199,14 +199,18 @@ export class Shelf {
   }
 }
 
+// Every table that links to a box, so a box can report how many items it holds
+const BOX_ITEM_TABLES = ['items', 'rc_parts', 'screws', 'nuts', 'bearings', 'washers_bearings', 'oil_pastes', 'batteries', 'other_items', 'cables'];
+const BOX_ITEM_COUNT = `(${BOX_ITEM_TABLES.map((table) => `(SELECT COUNT(*) FROM ${table} WHERE box_id = b.id)`).join(' + ')}) AS item_count`;
+
 export class Box {
   static async getAll() {
-    const sql = `SELECT b.*, s.shelf_code, s.location FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id ORDER BY b.storage_id`;
+    const sql = `SELECT b.*, ${BOX_ITEM_COUNT}, s.shelf_code, s.location FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id ORDER BY b.storage_id`;
     return await query(sql);
   }
 
   static async getByShelfId(shelf_id) {
-    const sql = `SELECT b.*, s.shelf_code FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id WHERE b.shelf_id = ${isPostgresDB() ? '$1' : '?'} ORDER BY b.storage_id`;
+    const sql = `SELECT b.*, ${BOX_ITEM_COUNT}, s.shelf_code FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id WHERE b.shelf_id = ${isPostgresDB() ? '$1' : '?'} ORDER BY b.storage_id`;
     return await query(sql, [shelf_id]);
   }
 

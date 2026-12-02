@@ -20,13 +20,14 @@
       <div v-if="values.length === 0" class="empty-state">No values for this field</div>
       <div v-for="value in values" :key="value" class="manage-item">
         <span>{{ value }}</span>
-        <button type="button" class="btn-icon" title="Delete" :aria-label="`Delete ${value}`" @click="removeValue(value)">🗑️</button>
+        <button type="button" class="btn-icon" title="Delete" :aria-label="`Delete ${value}`" @click="removeValue(value)"><AppIcon name="trash" /></button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import AppIcon from './AppIcon.vue';
 import { ref, watch } from 'vue';
 import { enumsService } from '../services/api.js';
 import { confirmAction, errorMessage, notifyError } from '../composables/useNotifications.js';

@@ -3,7 +3,19 @@
     <header>
       <div class="header-row">
         <h1>📦 Inventory Manager</h1>
-        <span class="app-version">{{ appVersion }}</span>
+        <div class="header-tools">
+          <button
+            type="button"
+            class="theme-toggle"
+            :title="`Theme: ${THEME_LABELS[theme]} (click to change)`"
+            :aria-label="`Theme: ${THEME_LABELS[theme]}. Click to change.`"
+            @click="cycleTheme"
+          >
+            <AppIcon :name="THEME_ICONS[theme]" />
+            <span class="theme-label">{{ THEME_LABELS[theme] }}</span>
+          </button>
+          <span class="app-version">{{ appVersion }}</span>
+        </div>
       </div>
       <nav aria-label="Main">
         <router-link to="/items" exact-active-class="active">Items</router-link>
@@ -35,8 +47,14 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import AppIcon from './components/AppIcon.vue';
 import NotificationHost from './components/NotificationHost.vue';
+import { useTheme } from './composables/useTheme.js';
 import { categoriesService } from './services/api.js';
+
+const { theme, cycleTheme } = useTheme();
+const THEME_ICONS = { auto: 'auto', light: 'sun', dark: 'moon' };
+const THEME_LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
 const buildVersion = import.meta.env.VITE_APP_VERSION || 'dev';
 const appVersion = /^\d+\.\d+\.\d+/.test(buildVersion) ? `v${buildVersion}` : buildVersion;
@@ -76,14 +94,15 @@ onMounted(async () => {
 <style scoped>
 .inventory-app {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--bg);
 }
 
 header {
-  background: #2c3e50;
-  color: white;
-  padding: 1rem 2rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.9rem 2rem 0;
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 
 .header-row {
@@ -94,26 +113,55 @@ header {
 }
 
 header h1 {
-  margin: 0 0 1rem 0;
-  font-size: 1.8rem;
+  margin: 0 0 0.6rem 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.2rem 0.65rem;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .app-version {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ecf0f1;
+  background: var(--surface-2);
+  color: var(--text-muted);
   border-radius: 999px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
+/* Tabs: the current page is marked by an accent underline instead of a filled button */
 nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  row-gap: 0.5rem;
+  align-items: stretch;
+  gap: 0.15rem;
 }
 
 nav a.nav-admin {
@@ -122,33 +170,29 @@ nav a.nav-admin {
 
 nav a {
   display: inline-block;
-  background: #34495e;
-  color: white;
+  color: var(--text-muted);
   text-decoration: none;
-  padding: 0.5rem 1rem;
-  margin-right: 0.5rem;
-  border-radius: 4px;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 3px solid transparent;
   cursor: pointer;
-  transition: background 0.3s;
-  font-size: 0.9rem;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 
-nav a.category-link {
-  background: #7f8c8d;
-  font-size: 0.85rem;
-  padding: 0.4rem 0.8rem;
+nav a.nav-admin ~ a.nav-admin,
+nav a.nav-admin + a {
+  margin-left: 0;
 }
 
 nav a:hover {
-  background: #1a252f;
-}
-
-nav a.category-link:hover {
-  background: #5a6b70;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 nav a.active {
-  background: #3498db;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 main {
@@ -157,27 +201,52 @@ main {
   margin: 0 auto;
 }
 
-.btn-icon {
-  background: none;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition: background 0.2s, transform 0.1s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+@media (max-width: 768px) {
+  header {
+    padding: 0.6rem 1rem 0;
+  }
+
+  .header-tools {
+    margin-bottom: 0.5rem;
+  }
+
+  .theme-label {
+    display: none;
+  }
+
+  .theme-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  header h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+  }
+
+  /* One row that scrolls sideways instead of three wrapped rows */
+  nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav a,
+  nav a.category-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.7rem 0.9rem;
+  }
+
+  nav a.nav-admin {
+    margin-left: 0;
+  }
+
+  main {
+    padding: 1rem;
+  }
 }
 
-.btn-icon:hover {
-  background: #ddd;
-  transform: scale(1.1);
-}
-
-.btn-icon:active {
-  transform: scale(0.95);
-}
 </style>

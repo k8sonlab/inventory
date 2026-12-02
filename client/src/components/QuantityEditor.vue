@@ -96,15 +96,15 @@ const save = async () => {
 <style scoped>
 .quantity-button {
   background: transparent;
-  color: #27ae60;
-  border: 1px dashed #27ae60;
+  color: var(--success);
+  border: 1px dashed var(--success);
   border-radius: 4px;
   padding: 0.3rem 0.6rem;
   font: inherit;
   cursor: pointer;
 }
 .quantity-button:hover, .quantity-button:focus-visible {
-  background: #eafaf1;
+  background: var(--success-soft);
 }
 .quantity-controls {
   display: flex;
@@ -116,15 +116,38 @@ const save = async () => {
   padding: 0.35rem;
 }
 .quantity-controls button {
-  padding: 0.35rem;
+  padding: 0.35rem 0.7rem;
   cursor: pointer;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
 }
 .quantity-controls :disabled {
   cursor: wait;
   opacity: 0.65;
 }
+@media (max-width: 768px) {
+  .quantity-button {
+    min-height: 44px;
+    min-width: 56px;
+    font-size: 1.05rem;
+  }
+  .quantity-controls {
+    flex-wrap: wrap;
+  }
+  .quantity-controls input {
+    width: 5rem;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .quantity-controls button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 .quantity-error {
-  color: #c0392b;
+  color: var(--danger);
   font-size: 0.85rem;
   max-width: 18rem;
   margin: 0.4rem 0;

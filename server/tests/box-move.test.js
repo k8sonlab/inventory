@@ -65,3 +65,16 @@ test('new boxes use the lowest free number on the shelf', async () => {
   // ...and leaves its old number free for the next box on the first shelf
   assert.equal((await Box.create(shelf.id)).storage_id, 'GAP-B01');
 });
+
+test('boxes report how many items they hold', async () => {
+  const shelf = await Shelf.create('CNT', 'Desk');
+  const full = await Box.create(shelf.id);
+  const empty = await Box.create(shelf.id);
+  await Item.create({ name: 'Washer', item_type: 'other', category_id: null, box_id: full.id, quantity: 1 });
+  await Item.create({ name: 'Nut', item_type: 'other', category_id: null, box_id: full.id, quantity: 1 });
+
+  const boxes = await Box.getByShelfId(shelf.id);
+  const counts = Object.fromEntries(boxes.map((b) => [b.storage_id, Number(b.item_count)]));
+  assert.deepEqual(counts, { [full.storage_id]: 2, [empty.storage_id]: 0 });
+  assert.equal(Number((await Box.getAll()).find((b) => b.id === full.id).item_count), 2);
+});
