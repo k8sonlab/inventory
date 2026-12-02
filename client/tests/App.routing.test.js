@@ -50,14 +50,58 @@ beforeEach(() => {
   categoriesService.getAll.mockResolvedValue({ data: CATEGORIES });
 });
 
+describe('settings menu', () => {
+  const toggle = (wrapper) => wrapper.get('.settings-toggle');
+  const panelLinks = (wrapper) => wrapper.findAll('.settings-panel a').map((link) => [link.text(), link.attributes('href')]);
+
+  it('is closed at first and lists the management pages when opened', async () => {
+    const { wrapper } = await mountAt('/items');
+    expect(wrapper.find('.settings-panel').exists()).toBe(false);
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false');
+    await toggle(wrapper).trigger('click');
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('true');
+    expect(panelLinks(wrapper)).toEqual([
+      ['Manage Locations', '/locations'],
+      ['Categories', '/manage/categories'],
+      ['Field options', '/manage'],
+      ['Backup & restore', '/manage/backup']
+    ]);
+  });
+
+  it('closes on Escape, on an outside click and after choosing a page', async () => {
+    const { wrapper, router } = await mountAt('/items');
+    await toggle(wrapper).trigger('click');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(wrapper.find('.settings-panel').exists()).toBe(false);
+
+    await toggle(wrapper).trigger('click');
+    document.body.click();
+    await flushPromises();
+    expect(wrapper.find('.settings-panel').exists()).toBe(false);
+
+    await toggle(wrapper).trigger('click');
+    await wrapper.findAll('.settings-panel a')[0].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/locations');
+    expect(wrapper.find('.settings-panel').exists()).toBe(false);
+  });
+
+  it('marks the cog while a page from the menu is open', async () => {
+    expect(toggle((await mountAt('/items')).wrapper).classes()).not.toContain('active');
+    expect(toggle((await mountAt('/locations')).wrapper).classes()).toContain('active');
+    expect(toggle((await mountAt('/manage/backup')).wrapper).classes()).toContain('active');
+  });
+});
+
 describe('app routing', () => {
   it('shows every category plus the fixed links in the navigation', async () => {
     const { wrapper } = await mountAt('/items');
     expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual([
-      'Items', 'Screws', 'Nuts', 'Washers & Bearings', 'Manage Locations', 'Manage'
+      'Items', 'Screws', 'Nuts', 'Washers & Bearings'
     ]);
     expect(wrapper.findAll('nav a').map((link) => link.attributes('href'))).toEqual([
-      '/items', '/items/screws', '/items/nuts', '/items/washers--bearings', '/locations', '/manage'
+      '/items', '/items/screws', '/items/nuts', '/items/washers--bearings'
     ]);
   });
 
@@ -65,8 +109,8 @@ describe('app routing', () => {
     ['/items', 'items-stub', ['Items'], 'null'],
     ['/items/nuts', 'items-stub', ['Nuts'], 'c-nut'],
     ['/items/washers--bearings', 'items-stub', ['Washers & Bearings'], 'c-washer'],
-    ['/locations', 'locations-stub', ['Manage Locations'], undefined],
-    ['/manage', 'manage-stub', ['Manage'], undefined]
+    ['/locations', 'locations-stub', [], undefined],
+    ['/manage', 'manage-stub', [], undefined]
   ])('%s renders the right view with the right link highlighted', async (path, view, active, selected) => {
     const { wrapper } = await mountAt(path);
     expect(wrapper.find(`.${view}`).exists()).toBe(true);
@@ -90,7 +134,7 @@ describe('app routing', () => {
 
   it('navigates when links are clicked and when the items view selects a category', async () => {
     const { wrapper, router } = await mountAt('/items');
-    await wrapper.findAll('nav a').find((link) => link.text() === 'Manage').trigger('click');
+    await router.push('/manage');
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/manage');
     await router.push('/items');
@@ -110,7 +154,7 @@ describe('app routing', () => {
     const { wrapper } = await mountAt('/items/screws');
     expect(wrapper.find('.items-stub').exists()).toBe(true);
     expect(wrapper.get('.selected').text()).toBe('null');
-    expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['Items', 'Manage Locations', 'Manage']);
+    expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['Items']);
   });
 
   it('renders the first view only once the categories are known', async () => {
