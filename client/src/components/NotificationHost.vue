@@ -91,20 +91,20 @@ const onKeydown = (event) => {
   padding: 0.75rem 1rem;
   border-radius: 6px;
   border-left: 5px solid;
-  background: white;
-  color: #2c3e50;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
   font-size: 0.95rem;
 }
 
 .toast--error {
-  border-color: #c0392b;
-  background: #fdecea;
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .toast--info {
-  border-color: #3498db;
-  background: #eaf4fc;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .toast-message {
@@ -130,27 +130,27 @@ const onKeydown = (event) => {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay);
 }
 
 .confirm-box {
   width: min(26rem, 100%);
   padding: 1.5rem;
   border-radius: 8px;
-  background: white;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .confirm-box h2 {
   margin: 0 0 0.5rem 0;
   font-size: 1.15rem;
-  color: #2c3e50;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
 .confirm-box p {
   margin: 0 0 1.25rem 0;
-  color: #555;
+  color: var(--text-muted);
 }
 
 .confirm-actions {
@@ -170,22 +170,22 @@ const onKeydown = (event) => {
 }
 
 .confirm-cancel {
-  background: #ecf0f1;
-  color: #2c3e50;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .confirm-danger {
-  background: #e74c3c;
+  background: var(--danger-solid);
   color: white;
 }
 
 .confirm-primary {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
 }
 
 .confirm-actions button:focus-visible {
-  outline: 3px solid #3498db;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 </style>

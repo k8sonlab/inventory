@@ -42,13 +42,13 @@
           </td>
           <td class="details">
             <div class="details-cell">
-              <button v-if="item.notes" class="notes-btn" title="Click to view notes" @click="emit('view-notes', item)">📝</button>
+              <button v-if="item.notes" class="notes-btn" title="Click to view notes" @click="emit('view-notes', item)"><AppIcon name="note" /></button>
               <span v-if="notesMatchSearch(item)" class="badge-match" title="Match found in notes">📄</span>
             </div>
           </td>
           <td class="actions">
-            <button class="btn-icon" title="Edit" :aria-label="`Edit ${itemName(item)}`" @click="emit('edit', item)">✏️</button>
-            <button class="btn-icon" title="Delete" :aria-label="`Delete ${itemName(item)}`" @click="emit('delete', item)">🗑️</button>
+            <button class="btn-icon" title="Edit" :aria-label="`Edit ${itemName(item)}`" @click="emit('edit', item)"><AppIcon name="edit" /></button>
+            <button class="btn-icon" title="Delete" :aria-label="`Delete ${itemName(item)}`" @click="emit('delete', item)"><AppIcon name="trash" /></button>
           </td>
         </tr>
       </tbody>
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import AppIcon from './AppIcon.vue';
 import { computed, ref, watch } from 'vue';
 import QuantityEditor from './QuantityEditor.vue';
 import { STORAGE_COLUMN, defaultSortKey, resolveTableKind, sortItems } from '../config/tableColumns.js';
@@ -163,72 +164,54 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .items-table thead {
-  background: #f8f9fa;
-  border-bottom: 2px solid #ddd;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--border);
 }
 
 .items-table th {
   padding: 1rem;
   text-align: left;
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .item-row {
-  border-bottom: 1px solid #eee;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   transition: background 0.2s;
 }
 
 .item-row:hover {
-  background: #f8f9fa;
+  background: var(--surface-2);
+}
+
+/* Category is shown by a coloured edge instead of tinting the whole row */
+.item-row td:first-child {
+  box-shadow: inset 4px 0 0 var(--edge, transparent);
 }
 
 .item-row.rc-part {
-  background: #e3f2fd;
-}
-
-.item-row.rc-part:hover {
-  background: #bbdefb;
+  --edge: var(--cat-rc);
 }
 
 .item-row.screw {
-  background: #fff3e0;
-}
-
-.item-row.screw:hover {
-  background: #ffe0b2;
+  --edge: var(--cat-screw);
 }
 
 .item-row.nut {
-  background: #e8f5e9;
-}
-
-.item-row.nut:hover {
-  background: #c8e6c9;
+  --edge: var(--cat-nut);
 }
 
 .item-row.bearing {
-  background: #f3e5f5;
-}
-
-.item-row.bearing:hover {
-  background: #e1bee7;
+  --edge: var(--cat-bearing);
 }
 
 .item-row.oil-paste {
-  background: #f0f4c3;
-}
-
-.item-row.oil-paste:hover {
-  background: #e6f0a8;
+  --edge: var(--cat-oil);
 }
 
 .item-row.battery {
-  background: #e8d4f1;
-}
-
-.item-row.battery:hover {
-  background: #dfc4ea;
+  --edge: var(--cat-battery);
 }
 
 /* Expiration date styling */
@@ -237,14 +220,14 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .expiration-date.expired {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: var(--danger-soft);
+  color: var(--danger-hover);
   font-weight: 600;
 }
 
 .expiration-date.expiring-soon {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--warning-soft);
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -279,11 +262,11 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .items-table th.sortable:hover {
-  background: #e8eef7;
+  background: var(--surface-2);
 }
 
 .items-table th.sortable.active {
-  background: #d4dce8;
+  background: var(--accent-soft);
   font-weight: 600;
 }
 
@@ -294,28 +277,28 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 
 .item-name {
   font-weight: 500;
-  color: #2c3e50;
+  color: var(--text);
   word-break: break-word;
 }
 
 .company, .model, .code {
-  color: #2c5aa0;
+  color: var(--accent);
   font-weight: 500;
 }
 
 .storage {
-  color: #555;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 .quantity {
   font-weight: 600;
-  color: #27ae60;
+  color: var(--success);
 }
 
 .details {
   font-size: 0.85rem;
-  color: #7f8c8d;
+  color: var(--text-muted);
 }
 
 .details-cell {
@@ -365,13 +348,13 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
   align-items: center;
   margin-top: 2rem;
   padding: 1.5rem;
-  background: #f9f9f9;
+  background: var(--surface-2);
   border-radius: 8px;
 }
 
 .pagination-info {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -384,7 +367,7 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .btn-pagination {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
   border: none;
   padding: 0.5rem 1rem;
@@ -395,11 +378,11 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .btn-pagination:hover:not(:disabled) {
-  background: #2980b9;
+  background: var(--accent-hover);
 }
 
 .btn-pagination:disabled {
-  background: #bdc3c7;
+  background: var(--border-strong);
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -410,9 +393,9 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .page-number {
-  background: white;
-  color: #3498db;
-  border: 1px solid #3498db;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
   padding: 0.4rem 0.7rem;
   border-radius: 4px;
   cursor: pointer;
@@ -422,31 +405,16 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
 }
 
 .page-number:hover {
-  background: #ecf0f1;
+  background: var(--surface-2);
 }
 
 .page-number.active {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
 }
 
 .mobile-sort {
   display: none;
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  min-width: 32px;
-  min-height: 32px;
-}
-
-.btn-icon:hover {
-  background: #ddd;
 }
 
 /* Phones: every row becomes a card, so storage and quantity are never hidden off-screen */
@@ -485,8 +453,13 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
     gap: 0.25rem 0.75rem;
     padding: 0.75rem;
     margin-bottom: 0.6rem;
-    border: 1px solid #e2e2e2;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--edge, var(--border));
     border-radius: 8px;
+  }
+
+  .items-table .item-row td:first-child {
+    box-shadow: none;
   }
 
   .items-table td,
@@ -508,12 +481,12 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
     flex: 1 1 100%;
     font-size: 1.1rem;
     font-weight: 700;
-    color: #2c3e50;
+    color: var(--text);
   }
 
   .items-table td[data-label]:not(:first-child):not(.storage):not(.quantity)::before {
     content: attr(data-label) ': ';
-    color: #7f8c8d;
+    color: var(--text-muted);
     font-size: 0.8rem;
   }
 

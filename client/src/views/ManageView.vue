@@ -39,7 +39,7 @@
         <div v-if="categories.length === 0" class="empty-state">No categories</div>
         <div v-for="cat in categories" :key="cat.id" class="manage-item">
           <span>{{ cat.name }}</span>
-          <button type="button" class="btn-icon" title="Delete" :aria-label="`Delete category ${cat.name}`" @click="deleteCategory(cat)">🗑️</button>
+          <button type="button" class="btn-icon" title="Delete" :aria-label="`Delete category ${cat.name}`" @click="deleteCategory(cat)"><AppIcon name="trash" /></button>
         </div>
       </div>
     </div>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import AppIcon from '../components/AppIcon.vue';
 import { computed, ref, onMounted } from 'vue';
 import FieldOptionsCard from '../components/FieldOptionsCard.vue';
 import { backupService, categoriesService } from '../services/api.js';
@@ -230,16 +231,16 @@ onMounted(loadCategories);
 
 .manage-view .choice {
   padding: 0.5rem 1rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-size: 0.95rem;
 }
 
 .manage-view .choice.active {
-  background: #3498db;
-  border-color: #3498db;
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: white;
 }
 
@@ -248,40 +249,35 @@ onMounted(loadCategories);
 }
 
 .manage-view .manage-section {
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   padding: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow);
 }
 
 .manage-view .manage-section--rc {
-  background: #e3f2fd !important;
-  border-left: 5px solid #1976d2 !important;
+  border-left: 5px solid var(--cat-rc);
 }
 
 .manage-view .manage-section--screw {
-  background: #fff3e0 !important;
-  border-left: 5px solid #f57c00 !important;
+  border-left: 5px solid var(--cat-screw);
 }
 
 .manage-view .manage-section--nut {
-  background: #e8f5e9 !important;
-  border-left: 5px solid #388e3c !important;
+  border-left: 5px solid var(--cat-nut);
 }
 
 .manage-view .manage-section--battery {
-  background: #fff9e6 !important;
-  border-left: 5px solid #fbc02d !important;
+  border-left: 5px solid var(--cat-battery);
 }
 
 .manage-view .manage-section--oil {
-  background: #f3e5f5 !important;
-  border-left: 5px solid #8e24aa !important;
+  border-left: 5px solid var(--cat-oil);
 }
 
 .manage-view .manage-section h2 {
   margin: 0 0 1.5rem 0;
-  color: #2c3e50;
+  color: var(--text);
   font-size: 1.2rem;
 }
 
@@ -295,7 +291,7 @@ onMounted(loadCategories);
 .manage-view .manage-form input,
 .manage-view .manage-form select {
   padding: 0.75rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 0.95rem;
   font-family: inherit;
@@ -304,13 +300,13 @@ onMounted(loadCategories);
 .manage-view .manage-form input:focus,
 .manage-view .manage-form select:focus {
   outline: none;
-  border-color: #3498db;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
 }
 
 .manage-view .manage-form .btn-primary {
   padding: 0.75rem;
-  background: #27ae60;
+  background: var(--accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -320,12 +316,12 @@ onMounted(loadCategories);
 }
 
 .manage-view .manage-form .btn-primary:hover {
-  background: #229954;
+  background: var(--accent-solid-hover);
 }
 
 .manage-view .manage-form .btn-danger {
   padding: 0.75rem;
-  background: #c0392b;
+  background: var(--danger-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -339,7 +335,7 @@ onMounted(loadCategories);
 }
 
 .manage-view .backup-help {
-  color: #555;
+  color: var(--text-muted);
   margin: 0 0 0.75rem 0;
 }
 
@@ -354,16 +350,16 @@ onMounted(loadCategories);
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem;
-  background: #f8f9fa;
+  background: var(--surface-2);
   border-radius: 4px;
-  border-left: 4px solid #3498db;
+  border-left: 4px solid var(--accent);
   gap: 1rem;
 }
 
 .manage-view .empty-state {
   text-align: center;
   padding: 2rem;
-  color: #7f8c8d;
+  color: var(--text-muted);
   font-style: italic;
 }
 

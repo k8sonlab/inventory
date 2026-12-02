@@ -35,11 +35,11 @@
           <small v-if="selectedShelf.notes">{{ selectedShelf.notes }}</small>
         </div>
         <template v-if="editing?.kind === 'shelf'">
-          <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save shelf ${selectedShelf.shelf_code}`">💾</button>
-          <button @click="editing = null" class="btn-icon" title="Cancel">✖️</button>
+          <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save shelf ${selectedShelf.shelf_code}`"><AppIcon name="save" /></button>
+          <button @click="editing = null" class="btn-icon" title="Cancel"><AppIcon name="close" /></button>
         </template>
-        <button v-else @click="startEdit('shelf', selectedShelf)" class="btn-icon" title="Edit" :aria-label="`Edit shelf ${selectedShelf.shelf_code}`">✏️</button>
-        <button @click="deleteShelf(selectedShelf.id)" class="btn-icon" title="Delete" :aria-label="`Delete shelf ${selectedShelf.shelf_code}`">🗑️</button>
+        <button v-else @click="startEdit('shelf', selectedShelf)" class="btn-icon" title="Edit" :aria-label="`Edit shelf ${selectedShelf.shelf_code}`"><AppIcon name="edit" /></button>
+        <button @click="deleteShelf(selectedShelf.id)" class="btn-icon" title="Delete" :aria-label="`Delete shelf ${selectedShelf.shelf_code}`"><AppIcon name="trash" /></button>
       </div>
 
       <h3>📦 Boxes</h3>
@@ -69,16 +69,16 @@
             <small>{{ boxDetails(box) }}</small>
           </div>
           <template v-if="moving?.id === box.id">
-            <button @click="confirmMove(box)" class="btn-icon" title="Move" :disabled="!moving.shelf_id" :aria-label="`Confirm move of box ${box.storage_id}`">✅</button>
-            <button @click="moving = null" class="btn-icon" title="Cancel move">✖️</button>
+            <button @click="confirmMove(box)" class="btn-icon" title="Move" :disabled="!moving.shelf_id" :aria-label="`Confirm move of box ${box.storage_id}`"><AppIcon name="check" /></button>
+            <button @click="moving = null" class="btn-icon" title="Cancel move"><AppIcon name="close" /></button>
           </template>
-          <button v-else-if="otherShelves.length" @click="startMove(box)" class="btn-icon" title="Move to another shelf" :aria-label="`Move box ${box.storage_id}`">🚚</button>
+          <button v-else-if="otherShelves.length" @click="startMove(box)" class="btn-icon" title="Move to another shelf" :aria-label="`Move box ${box.storage_id}`"><AppIcon name="move" /></button>
           <template v-if="editing?.kind === 'box' && editing.id === box.id">
-            <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save box ${box.storage_id}`">💾</button>
-            <button @click="editing = null" class="btn-icon" title="Cancel">✖️</button>
+            <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save box ${box.storage_id}`"><AppIcon name="save" /></button>
+            <button @click="editing = null" class="btn-icon" title="Cancel"><AppIcon name="close" /></button>
           </template>
-          <button v-else @click="startEdit('box', box)" class="btn-icon" title="Edit" :aria-label="`Edit box ${box.storage_id}`">✏️</button>
-          <button @click="deleteBox(box)" class="btn-icon" title="Delete" :aria-label="`Delete box ${box.storage_id || box.box_name}`">🗑️</button>
+          <button v-else @click="startEdit('box', box)" class="btn-icon" title="Edit" :aria-label="`Edit box ${box.storage_id}`"><AppIcon name="edit" /></button>
+          <button @click="deleteBox(box)" class="btn-icon" title="Delete" :aria-label="`Delete box ${box.storage_id || box.box_name}`"><AppIcon name="trash" /></button>
         </div>
       </div>
     </div>
@@ -86,6 +86,7 @@
 </template>
 
 <script setup>
+import AppIcon from '../components/AppIcon.vue';
 import { computed, ref, onMounted } from 'vue';
 import { locationsService } from '../services/api.js';
 import { confirmAction, errorMessage, notifyError, notifyInfo } from '../composables/useNotifications.js';
@@ -264,7 +265,7 @@ onMounted(() => {
 .locations-manage-view h1 {
   margin-bottom: 30px;
   font-size: 28px;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .shelf-picker {
@@ -276,32 +277,32 @@ onMounted(() => {
 
 .shelf-picker label {
   font-weight: 600;
-  color: #34495e;
+  color: var(--text);
 }
 
 .shelf-picker select {
   min-width: 260px;
   padding: 10px;
-  border: 1px solid #bdc3c7;
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
   font-size: 14px;
-  background: white;
+  background: var(--surface);
 }
 
 .manage-section {
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 20px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow);
 }
 
 .manage-section h2 {
   margin-bottom: 15px;
   font-size: 18px;
-  color: #34495e;
-  border-bottom: 2px solid #ecf0f1;
+  color: var(--text);
+  border-bottom: 2px solid var(--surface-2);
   padding-bottom: 10px;
 }
 
@@ -318,7 +319,7 @@ onMounted(() => {
   flex: 1;
   min-width: 150px;
   padding: 10px;
-  border: 1px solid #bdc3c7;
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
   font-size: 14px;
 }
@@ -326,12 +327,12 @@ onMounted(() => {
 .manage-form input:focus,
 .manage-form select:focus {
   outline: none;
-  border-color: #3498db;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
 }
 
 .btn-primary {
-  background: #3498db;
+  background: var(--accent-solid);
   color: white;
   padding: 10px 20px;
   border: none;
@@ -343,33 +344,33 @@ onMounted(() => {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2980b9;
+  background: var(--accent-solid-hover);
 }
 
 .btn-primary:disabled {
-  background: #95a5a6;
+  background: var(--text-muted);
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .hint {
-  color: #7f8c8d;
+  color: var(--text-muted);
   font-size: 12px;
   margin-bottom: 15px;
 }
 
 .hint code {
-  background: #ecf0f1;
+  background: var(--surface-2);
   padding: 2px 6px;
   border-radius: 3px;
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--text);
 }
 
 .manage-section h3 {
   margin: 20px 0 15px;
   font-size: 16px;
-  color: #34495e;
+  color: var(--text);
 }
 
 .manage-list {
@@ -379,7 +380,7 @@ onMounted(() => {
 .empty-state {
   padding: 20px;
   text-align: center;
-  color: #95a5a6;
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -388,15 +389,15 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  border: 1px solid #ecf0f1;
+  border: 1px solid var(--surface-2);
   border-radius: 4px;
   margin-bottom: 8px;
-  background: #f9f9f9;
+  background: var(--surface-2);
   transition: background 0.2s;
 }
 
 .manage-item:hover {
-  background: #f5f5f5;
+  background: var(--surface-2);
 }
 
 .item-content {
@@ -406,12 +407,12 @@ onMounted(() => {
 }
 
 .item-content strong {
-  color: #2c3e50;
+  color: var(--text);
   font-size: 16px;
 }
 
 .item-content small {
-  color: #7f8c8d;
+  color: var(--text-muted);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -422,15 +423,20 @@ onMounted(() => {
   gap: 8px;
 }
 
+.edit-row select {
+  flex: 1;
+  padding: 6px;
+}
+
 .edit-row input {
   flex: 1;
   padding: 6px;
-  border: 1px solid #bdc3c7;
+  border: 1px solid var(--border-strong);
   border-radius: 4px;
 }
 
 .btn-danger {
-  background: #e74c3c;
+  background: var(--danger-solid);
   color: white;
   padding: 6px 12px;
   border: none;
@@ -441,32 +447,12 @@ onMounted(() => {
 }
 
 .btn-danger:hover {
-  background: #c0392b;
+  background: var(--danger);
 }
 
 .btn-small {
   padding: 6px 12px;
   font-size: 12px;
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  min-width: 32px;
-  min-height: 32px;
-}
-
-.btn-icon:hover:not(:disabled) {
-  background: #ddd;
-}
-
-.btn-icon:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

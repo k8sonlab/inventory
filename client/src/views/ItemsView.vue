@@ -252,10 +252,10 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 
 <style scoped>
 .items-view {
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   padding: 2rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow);
 }
 
 .search-bar {
@@ -267,8 +267,8 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 
 .category-summary {
   margin-bottom: 2rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1rem;
 }
@@ -279,7 +279,7 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
-  color: #334155;
+  color: var(--text);
 }
 
 .summary-header h3 {
@@ -294,9 +294,9 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 }
 
 .summary-card {
-  border: 1px solid #dbeafe;
-  background: white;
-  color: #0f172a;
+  border: 1px solid var(--accent-soft);
+  background: var(--surface);
+  color: var(--text);
   border-radius: 12px;
   padding: 1rem;
   text-align: left;
@@ -319,13 +319,13 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 .summary-count {
   font-size: 1.8rem;
   line-height: 1.1;
-  color: #1d4ed8;
+  color: var(--accent-hover);
 }
 
 .search-bar input,
 .search-bar select {
   padding: 0.75rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   font-size: 1rem;
   flex: 1;
@@ -340,7 +340,7 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 .search-bar input:focus,
 .search-bar select:focus {
   outline: none;
-  border-color: #3498db;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
 }
 
@@ -349,14 +349,16 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 }
 
 .items-error {
-  color: #c0392b;
+  color: var(--danger);
   padding: 0.75rem;
-  background: #fdf0ee;
+  background: var(--danger-soft);
   border-radius: 4px;
 }
 
 .btn-primary {
-  background: #27ae60;
+  background: var(--accent-solid);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
@@ -364,13 +366,13 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
 }
 
 .btn-primary:hover {
-  background: #229954;
+  background: var(--accent-solid-hover);
 }
 
 .empty-state {
   text-align: center;
   padding: 3rem;
-  color: #7f8c8d;
+  color: var(--text-muted);
 }
 
 @media (max-width: 768px) {

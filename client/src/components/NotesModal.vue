@@ -24,7 +24,7 @@ const emit = defineEmits(['close']);
   overflow-y: auto;
   margin-bottom: 1.5rem;
   padding: 1rem;
-  background: #f9f9f9;
+  background: var(--surface-2);
   border-radius: 4px;
 }
 
@@ -32,7 +32,7 @@ const emit = defineEmits(['close']);
   white-space: pre-wrap;
   word-wrap: break-word;
   line-height: 1.6;
-  color: #333;
+  color: var(--text);
   font-size: 0.95rem;
   margin: 0;
 }
@@ -54,7 +54,7 @@ const emit = defineEmits(['close']);
 }
 
 .btn-secondary {
-  background: #95a5a6;
+  background: var(--text-muted);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
@@ -62,6 +62,6 @@ const emit = defineEmits(['close']);
 }
 
 .btn-secondary:hover {
-  background: #7f8c8d;
+  background: var(--text-muted);
 }
 </style>
