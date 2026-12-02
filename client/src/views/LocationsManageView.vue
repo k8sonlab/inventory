@@ -67,10 +67,22 @@
             <input v-model="editing.box_name" placeholder="Box Name" />
             <input v-model="editing.box_type" placeholder="Box Type / Description" />
           </div>
+          <div v-else-if="moving?.id === box.id" class="item-content edit-row">
+            <strong>{{ box.storage_id }}</strong>
+            <select v-model="moving.shelf_id" :aria-label="`Move box ${box.storage_id} to shelf`">
+              <option value="" disabled>Move to shelf…</option>
+              <option v-for="shelf in otherShelves" :key="shelf.id" :value="shelf.id">{{ shelf.shelf_code }}{{ shelf.location ? ' - ' + shelf.location : '' }}</option>
+            </select>
+          </div>
           <div v-else class="item-content">
             <strong>{{ box.storage_id }}</strong>
             <small>{{ box.box_name }}{{ box.box_type ? ' - ' + box.box_type : '' }}</small>
           </div>
+          <template v-if="moving?.id === box.id">
+            <button @click="confirmMove(box)" class="btn-icon" title="Move" :disabled="!moving.shelf_id" :aria-label="`Confirm move of box ${box.storage_id}`">✅</button>
+            <button @click="moving = null" class="btn-icon" title="Cancel move">✖️</button>
+          </template>
+          <button v-else-if="otherShelves.length" @click="startMove(box)" class="btn-icon" title="Move to another shelf" :aria-label="`Move box ${box.storage_id}`">🚚</button>
           <template v-if="editing?.kind === 'box' && editing.id === box.id">
             <button @click="saveEdit" class="btn-icon" title="Save" :aria-label="`Save box ${box.storage_id}`">💾</button>
             <button @click="editing = null" class="btn-icon" title="Cancel">✖️</button>
@@ -97,20 +109,49 @@ const boxes = ref([]);
 const newShelf = ref({ shelf_code: '', location: '', notes: '' });
 const newBoxName = ref('');
 const editing = ref(null);
+const moving = ref(null);
 
 const selectedShelf = computed(() => shelves.value.find((shelf) => shelf.id === selected.value));
 const selectedBoxes = computed(() => boxes.value.filter((box) => box.shelf_id === selected.value));
 
+const otherShelves = computed(() => shelves.value.filter((shelf) => shelf.id !== selected.value));
+
 const select = (value) => {
   selected.value = value;
+  moving.value = null;
   editing.value = null;
   newBoxName.value = '';
 };
 
 const startEdit = (kind, row) => {
+  moving.value = null;
   editing.value = kind === 'shelf'
     ? { kind, id: row.id, location: row.location || '', notes: row.notes || '' }
     : { kind, id: row.id, box_name: row.box_name || '', box_type: row.box_type || '' };
+};
+
+const startMove = (box) => {
+  editing.value = null;
+  moving.value = { id: box.id, shelf_id: '' };
+};
+
+const confirmMove = async (box) => {
+  const target = shelves.value.find((shelf) => shelf.id === moving.value?.shelf_id);
+  if (!target) return;
+  const confirmed = await confirmAction({
+    title: `Move box "${box.storage_id}" to shelf ${target.shelf_code}?`,
+    message: 'The box gets a new number on the new shelf. All its items move with it.'
+  });
+  if (!confirmed) return;
+  try {
+    const response = await locationsService.moveBox(box.id, target.id);
+    moving.value = null;
+    await loadBoxes();
+    notifyInfo(`Box moved to ${response?.data?.storage_id || target.shelf_code}.`);
+  } catch (error) {
+    console.error('Error moving box:', error);
+    notifyError(errorMessage(error, 'Could not move the box.'));
+  }
 };
 
 const saveEdit = async () => {

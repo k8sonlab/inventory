@@ -250,6 +250,42 @@ export class Box {
     return await queryOne(`SELECT b.*, s.shelf_code, s.location FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id WHERE b.id = ${isPostgresDB() ? '$1' : '?'}`, [id]);
   }
 
+  // Move a box to another shelf. The box gets the next free number on the target shelf
+  // (e.g. S01-B03 -> T01-B05). Items reference the box by id, so they follow automatically.
+  static async move(id, target_shelf_id) {
+    const ph = (n) => (isPostgresDB() ? `$${n}` : '?');
+    const box = await queryOne(`SELECT * FROM boxes WHERE id = ${ph(1)}`, [id]);
+    if (!box) return null;
+    const shelf = await Shelf.getById(target_shelf_id);
+    if (!shelf) throw new Error('Target shelf not found');
+    if (box.shelf_id === shelf.id) return await Box.getWithShelf(id);
+
+    const prefix = `${shelf.shelf_code}-B`;
+    const siblings = await Box.getByShelfId(shelf.id);
+    let next = siblings.reduce((max, b) => {
+      const id = String(b.storage_id || '');
+      const num = id.startsWith(prefix) ? Number(id.slice(prefix.length)) : NaN;
+      return Number.isInteger(num) ? Math.max(max, num) : max;
+    }, 0) + 1;
+    let storage_id = `${prefix}${String(next).padStart(2, '0')}`;
+    while (await Box.getByStorageId(storage_id)) {
+      next += 1;
+      storage_id = `${prefix}${String(next).padStart(2, '0')}`;
+    }
+
+    // Keep auto-generated names in sync with the new number; custom names are left alone
+    const box_name = !box.box_name || box.box_name === box.storage_id ? storage_id : box.box_name;
+    await exec(
+      `UPDATE boxes SET shelf_id = ${ph(1)}, storage_id = ${ph(2)}, box_name = ${ph(3)} WHERE id = ${ph(4)}`,
+      [shelf.id, storage_id, box_name, id]
+    );
+    return await Box.getWithShelf(id);
+  }
+
+  static async getWithShelf(id) {
+    return await queryOne(`SELECT b.*, s.shelf_code, s.location FROM boxes b LEFT JOIN shelves s ON b.shelf_id = s.id WHERE b.id = ${isPostgresDB() ? '$1' : '?'}`, [id]);
+  }
+
   static async delete(id) {
     const sql = `DELETE FROM boxes WHERE id = ${isPostgresDB() ? '$1' : '?'}`;
     await exec(sql, [id]);
