@@ -66,7 +66,7 @@
           </div>
           <div v-else class="item-content">
             <strong>{{ box.storage_id }}</strong>
-            <small>{{ box.box_name }}{{ box.box_type ? ' - ' + box.box_type : '' }}</small>
+            <small>{{ boxDetails(box) }}</small>
           </div>
           <template v-if="moving?.id === box.id">
             <button @click="confirmMove(box)" class="btn-icon" title="Move" :disabled="!moving.shelf_id" :aria-label="`Confirm move of box ${box.storage_id}`">✅</button>
@@ -118,6 +118,13 @@ const startEdit = (kind, row) => {
   editing.value = kind === 'shelf'
     ? { kind, id: row.id, location: row.location || '', notes: row.notes || '' }
     : { kind, id: row.id, box_name: row.box_name || '', box_type: row.box_type || '' };
+};
+
+// "Small screws - Type · 3 items"; the name is skipped when it only repeats the box number
+const boxDetails = (box) => {
+  const count = Number(box.item_count) || 0;
+  const label = box.box_name && box.box_name !== box.storage_id ? box.box_name + (box.box_type ? ' - ' + box.box_type : '') : box.box_type || '';
+  return [label, count === 1 ? '1 item' : `${count} items`].filter(Boolean).join(' · ');
 };
 
 const startMove = (box) => {
@@ -226,7 +233,11 @@ const addBox = async () => {
 
 const deleteBox = async (box) => {
   const name = box.storage_id || box.box_name || 'this box';
-  const confirmed = await confirmAction({ title: `Delete box "${name}"?`, message: 'This cannot be undone.' });
+  const count = Number(box.item_count) || 0;
+  const confirmed = await confirmAction({
+    title: `Delete box "${name}"?`,
+    message: count > 0 ? `This box still holds ${count} ${count === 1 ? 'item' : 'items'}. This cannot be undone.` : 'This cannot be undone.'
+  });
   if (!confirmed) return;
   try {
     await locationsService.deleteBox(box.id);
@@ -436,5 +447,81 @@ onMounted(() => {
 .btn-small {
   padding: 6px 12px;
   font-size: 12px;
+}
+
+.btn-icon {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: #ddd;
+}
+
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .locations-manage-view {
+    padding: 0;
+  }
+
+  .locations-manage-view h1 {
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .shelf-picker {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+
+  .shelf-picker select,
+  .manage-form input,
+  .manage-form button {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .manage-section {
+    padding: 14px;
+  }
+
+  /* Names on the first line, the buttons wrap underneath instead of squeezing the name */
+  .manage-item {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  .item-content {
+    flex: 1 1 100%;
+  }
+
+  .edit-row {
+    flex-wrap: wrap;
+  }
+
+  .edit-row select,
+  .edit-row input {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .manage-item .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.15rem;
+  }
 }
 </style>

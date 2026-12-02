@@ -379,13 +379,26 @@ watch([filterCategory, shelfFilter, boxFilter], () => {
   }
 
   .search-bar {
-    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
   }
 
+  /* Search and category use the full width; shelf/box and the two add buttons sit side by side */
   .search-bar input,
-  .search-bar input.location-filter,
   .search-bar select {
-    min-width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .search-bar input.location-filter,
+  .search-bar button {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+
+  .search-bar button {
+    min-height: 44px;
   }
 }
 </style>

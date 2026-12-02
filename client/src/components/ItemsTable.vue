@@ -1,5 +1,14 @@
 <template>
   <div>
+    <div class="mobile-sort">
+      <label for="mobile-sort-key">Sort by</label>
+      <select id="mobile-sort-key" :value="sortBy" @change="toggleSort($event.target.value, true)">
+        <option v-for="option in sortOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+      </select>
+      <button type="button" class="sort-direction" :aria-label="sortOrder === 'asc' ? 'Ascending' : 'Descending'" @click="toggleSort(sortBy)">
+        {{ sortOrder === 'asc' ? '↑' : '↓' }}
+      </button>
+    </div>
     <table class="items-table">
       <thead>
         <tr>
@@ -24,11 +33,11 @@
       </thead>
       <tbody>
         <tr v-for="item in pageItems" :key="item.id" class="item-row" :class="ROW_CLASSES[item.source_type]">
-          <td v-for="column in columns" :key="column.key" :class="[column.cellClass, column.statusClass?.(item)]">
+          <td v-for="column in columns" :key="column.key" :data-label="column.label" :class="[column.cellClass, column.statusClass?.(item), { empty: isBlank(column.value(item)) }]">
             {{ column.value(item) }}
           </td>
-          <td class="storage">{{ STORAGE_COLUMN.value(item) }}</td>
-          <td class="quantity">
+          <td class="storage" data-label="Storage">{{ STORAGE_COLUMN.value(item) }}</td>
+          <td class="quantity" data-label="Qty">
             <QuantityEditor :key="`${item.source_type}:${item.id}`" :item="item" @updated="emit('quantity-updated', item, $event)" />
           </td>
           <td class="details">
@@ -38,7 +47,7 @@
             </div>
           </td>
           <td class="actions">
-            <button class="btn-icon" title="Edit" @click="emit('edit', item)">✏️</button>
+            <button class="btn-icon" title="Edit" :aria-label="`Edit ${itemName(item)}`" @click="emit('edit', item)">✏️</button>
             <button class="btn-icon" title="Delete" :aria-label="`Delete ${itemName(item)}`" @click="emit('delete', item)">🗑️</button>
           </td>
         </tr>
@@ -106,8 +115,17 @@ watch(() => props.categoryId, () => {
   sortOrder.value = 'asc';
 });
 
-const toggleSort = (key) => {
-  if (sortBy.value === key) {
+const sortOptions = computed(() => [
+  ...columns.value.map((column) => ({ key: column.key, label: column.label })),
+  { key: 'storage', label: 'Storage' },
+  { key: 'quantity', label: 'Qty' }
+]);
+
+const toggleSort = (key, fromSelect = false) => {
+  if (fromSelect) {
+    chosenSort.value = key;
+    sortOrder.value = 'asc';
+  } else if (sortBy.value === key) {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
   } else {
     chosenSort.value = key;
@@ -131,6 +149,8 @@ watch(totalPages, (total) => {
 
 const notesMatchSearch = (item) =>
   Boolean(props.searchQuery && item.notes && item.notes.toLowerCase().includes(props.searchQuery.toLowerCase()));
+
+const isBlank = (value) => value === '-' || value === '' || value === null || value === undefined;
 
 const itemName = (item) => item.display_name || item.name || item.item_code || item.size || 'item';
 </script>
@@ -410,14 +430,126 @@ const itemName = (item) => item.display_name || item.name || item.item_code || i
   color: white;
 }
 
+.mobile-sort {
+  display: none;
+}
+
+.btn-icon {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.btn-icon:hover {
+  background: #ddd;
+}
+
+/* Phones: every row becomes a card, so storage and quantity are never hidden off-screen */
 @media (max-width: 768px) {
-  .items-table {
-    font-size: 0.85rem;
+  .mobile-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
-  .items-table th,
-  .items-table td {
-    padding: 0.5rem;
+  .mobile-sort select {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 0.5rem;
+  }
+
+  .sort-direction {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .items-table,
+  .items-table tbody {
+    display: block;
+  }
+
+  .items-table thead {
+    display: none;
+  }
+
+  .items-table tr.item-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem;
+    margin-bottom: 0.6rem;
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+  }
+
+  .items-table td,
+  .items-table td.size,
+  .items-table td.company,
+  .items-table td.model,
+  .items-table td.type,
+  .items-table td.mah,
+  .items-table td.rechargeable,
+  .items-table td.expiration-date {
+    display: block;
+    padding: 0;
+    white-space: normal;
+    font-size: 0.9rem;
+  }
+
+  /* First column is the item's title; the other attributes are small "label: value" chips */
+  .items-table td:first-child {
+    flex: 1 1 100%;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+
+  .items-table td[data-label]:not(:first-child):not(.storage):not(.quantity)::before {
+    content: attr(data-label) ': ';
+    color: #7f8c8d;
+    font-size: 0.8rem;
+  }
+
+  /* Blank attributes are hidden instead of showing "Head Type: -" */
+  .items-table td.empty:not(:first-child) {
+    display: none;
+  }
+
+  .items-table td.storage {
+    flex: 1 1 100%;
+    margin-top: 0.25rem;
+  }
+
+  .items-table td.storage::before {
+    content: '📍 ';
+  }
+
+  .items-table td.quantity {
+    margin-right: auto;
+  }
+
+  .items-table td.details:empty,
+  .items-table td.details .details-cell:empty {
+    display: none;
+  }
+
+  .items-table td.actions {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .btn-icon,
+  .notes-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.15rem;
   }
 }
 </style>

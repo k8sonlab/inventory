@@ -69,6 +69,26 @@ describe('opening a shelf', () => {
   });
 });
 
+describe('box details', () => {
+  it('shows the item count and does not repeat the box number as a name', async () => {
+    locationsService.getBoxes.mockResolvedValue({ data: [
+      { id: 'b1', shelf_id: 's1', storage_id: 'S01-B01', box_name: 'Big Box', item_count: 3 },
+      { id: 'b2', shelf_id: 's1', storage_id: 'S01-B02', box_name: 'S01-B02', item_count: 1 },
+      { id: 'b3', shelf_id: 's1', storage_id: 'S01-B03', box_name: 'S01-B03', item_count: 0 }
+    ] });
+    const wrapper = await mountView('S01');
+    const details = wrapper.findAll('.manage-list .item-content small').map((small) => small.text());
+    expect(details).toEqual(['Big Box · 3 items', '1 item', '0 items']);
+  });
+
+  it('warns in the delete confirmation when the box still holds items', async () => {
+    locationsService.getBoxes.mockResolvedValue({ data: [{ ...BOXES[0], item_count: 4 }] });
+    const wrapper = await mountView('S01');
+    await wrapper.get('button[aria-label="Delete box S01-B01"]').trigger('click');
+    expect(confirmDialog(wrapper).text()).toContain('still holds 4 items');
+  });
+});
+
 describe('moving a box', () => {
   it('moves the box to the chosen shelf after confirmation', async () => {
     locationsService.moveBox.mockResolvedValue({ data: { storage_id: 'S02-B01' } });

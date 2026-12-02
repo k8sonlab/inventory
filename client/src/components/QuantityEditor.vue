@@ -123,6 +123,25 @@ const save = async () => {
   cursor: wait;
   opacity: 0.65;
 }
+@media (max-width: 768px) {
+  .quantity-button {
+    min-height: 44px;
+    min-width: 56px;
+    font-size: 1.05rem;
+  }
+  .quantity-controls {
+    flex-wrap: wrap;
+  }
+  .quantity-controls input {
+    width: 5rem;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .quantity-controls button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 .quantity-error {
   color: #c0392b;
   font-size: 0.85rem;

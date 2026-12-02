@@ -157,6 +157,40 @@ main {
   margin: 0 auto;
 }
 
+@media (max-width: 768px) {
+  header {
+    padding: 0.6rem 1rem;
+  }
+
+  header h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+  }
+
+  /* One row that scrolls sideways instead of three wrapped rows */
+  nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav a,
+  nav a.category-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.65rem 0.9rem;
+  }
+
+  nav a.nav-admin {
+    margin-left: 0;
+  }
+
+  main {
+    padding: 1rem;
+  }
+}
+
 .btn-icon {
   background: none;
   border: none;
