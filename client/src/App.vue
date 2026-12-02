@@ -3,7 +3,19 @@
     <header>
       <div class="header-row">
         <h1>📦 Inventory Manager</h1>
-        <span class="app-version">{{ appVersion }}</span>
+        <div class="header-tools">
+          <button
+            type="button"
+            class="theme-toggle"
+            :title="`Theme: ${THEME_LABELS[theme]} (click to change)`"
+            :aria-label="`Theme: ${THEME_LABELS[theme]}. Click to change.`"
+            @click="cycleTheme"
+          >
+            <AppIcon :name="THEME_ICONS[theme]" />
+            <span class="theme-label">{{ THEME_LABELS[theme] }}</span>
+          </button>
+          <span class="app-version">{{ appVersion }}</span>
+        </div>
       </div>
       <nav aria-label="Main">
         <router-link to="/items" exact-active-class="active">Items</router-link>
@@ -35,8 +47,14 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import AppIcon from './components/AppIcon.vue';
 import NotificationHost from './components/NotificationHost.vue';
+import { useTheme } from './composables/useTheme.js';
 import { categoriesService } from './services/api.js';
+
+const { theme, cycleTheme } = useTheme();
+const THEME_ICONS = { auto: 'auto', light: 'sun', dark: 'moon' };
+const THEME_LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 
 const buildVersion = import.meta.env.VITE_APP_VERSION || 'dev';
 const appVersion = /^\d+\.\d+\.\d+/.test(buildVersion) ? `v${buildVersion}` : buildVersion;
@@ -101,6 +119,34 @@ header h1 {
   letter-spacing: -0.01em;
 }
 
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.2rem 0.65rem;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
 .app-version {
   background: var(--surface-2);
   color: var(--text-muted);
@@ -158,6 +204,20 @@ main {
 @media (max-width: 768px) {
   header {
     padding: 0.6rem 1rem 0;
+  }
+
+  .header-tools {
+    margin-bottom: 0.5rem;
+  }
+
+  .theme-label {
+    display: none;
+  }
+
+  .theme-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
   }
 
   header h1 {

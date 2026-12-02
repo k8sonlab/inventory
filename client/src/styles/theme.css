@@ -40,9 +40,9 @@
   color-scheme: light;
 }
 
-/* Follows the system setting; handy in a dim garage */
+/* Dark theme. "Auto" (no data-theme) follows the system setting; the header toggle can force light or dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #11151b;
     --surface: #1a2029;
     --surface-2: #232b36;
@@ -73,6 +73,38 @@
     --overlay: rgba(0, 0, 0, 0.65);
     color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #11151b;
+  --surface: #1a2029;
+  --surface-2: #232b36;
+  --border: #2d3745;
+  --border-strong: #3d4958;
+  --text: #e6eaf0;
+  --text-muted: #9aa7b7;
+
+  --accent: #5b8def;
+  --accent-hover: #7aa2f7;
+  --accent-soft: #1e2f52;
+  --accent-solid: #3b6fe0;
+  --accent-solid-hover: #5b8def;
+
+  --success: #4ade80;
+  --success-hover: #86efac;
+  --success-soft: #14301f;
+  --success-solid: #16a34a;
+  --warning: #fbbf24;
+  --warning-soft: #3a2f10;
+  --danger: #f87171;
+  --danger-hover: #fca5a5;
+  --danger-soft: #3b1a1a;
+  --danger-solid: #dc2626;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
 }
 
 body {
