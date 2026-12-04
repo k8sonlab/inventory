@@ -87,11 +87,13 @@
 
 <script setup>
 import AppIcon from '../components/AppIcon.vue';
-import { computed, ref, onMounted } from 'vue';
+import { computed, inject, ref, onMounted } from 'vue';
+import { routeLocationKey } from 'vue-router';
 import { locationsService } from '../services/api.js';
 import { confirmAction, errorMessage, notifyError, notifyInfo } from '../composables/useNotifications.js';
 
 const NEW_SHELF = 'new';
+const route = inject(routeLocationKey, null);
 
 // A shelf id, NEW_SHELF, or '' while nothing is open
 const selected = ref('');
@@ -249,9 +251,12 @@ const deleteBox = async (box) => {
   }
 };
 
-onMounted(() => {
-  loadShelves();
+onMounted(async () => {
+  await loadShelves();
   loadBoxes();
+  // Opened from a location photo: #/locations?shelf=<id>
+  const wanted = route?.query?.shelf;
+  if (wanted && shelves.value.some((shelf) => shelf.id === wanted)) select(wanted);
 });
 </script>
 
