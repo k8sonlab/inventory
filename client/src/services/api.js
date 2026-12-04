@@ -102,6 +102,9 @@ export const photosService = {
   getAll() {
     return api.get('/photos');
   },
+  getLocator() {
+    return api.get('/photos/locator');
+  },
   getById(id) {
     return api.get(`/photos/${id}`);
   },

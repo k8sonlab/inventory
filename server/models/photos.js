@@ -149,6 +149,28 @@ export class Hotspot {
     return await Hotspot.getForPhoto(photoId);
   }
 
+  // One square per shelf or box code (the smallest, i.e. most precise), for "show on photo" links:
+  // [{ code: 'S02' | 'S02-B01', photo_id, hotspot_id }]
+  static async locator() {
+    const rows = await query(`
+      SELECT h.id AS hotspot_id, h.photo_id, h.w, h.h, s.shelf_code, b.storage_id
+      FROM photo_hotspots h
+      LEFT JOIN shelves s ON h.target_type = 'shelf' AND s.id = h.target_id
+      LEFT JOIN boxes b ON h.target_type = 'box' AND b.id = h.target_id
+      WHERE h.target_type IN ('shelf', 'box')
+      ORDER BY h.created_at, h.id`);
+    const best = new Map();
+    for (const row of rows) {
+      const code = row.shelf_code || row.storage_id;
+      if (!code) continue;
+      const area = Number(row.w) * Number(row.h);
+      if (!best.has(code) || area < best.get(code).area) {
+        best.set(code, { code, photo_id: row.photo_id, hotspot_id: row.hotspot_id, area });
+      }
+    }
+    return [...best.values()].map(({ area, ...rest }) => rest);
+  }
+
   // Which photos show this shelf, box or photo (used for "show on photo")
   static async findByTarget(targetType, targetId) {
     if (!['shelf', 'box', 'photo'].includes(targetType)) throw new Error('Unknown target type');

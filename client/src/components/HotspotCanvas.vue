@@ -7,7 +7,7 @@
         :is="linkFor(spot) && !editable ? 'router-link' : 'div'"
         v-bind="linkFor(spot) && !editable ? { to: linkFor(spot) } : {}"
         class="spot"
-        :class="[`type-${spot.target_type}`, { broken: spot.broken, selected: spot.key === selectedKey, linked: !!linkFor(spot) }]"
+        :class="[`type-${spot.target_type}`, { broken: spot.broken, selected: spot.key === selectedKey, spotlight: !!spotlightKey && spot.key === spotlightKey, linked: !!linkFor(spot) }]"
         :style="boxStyle(spot)"
         :title="hotspotTitle(spot)"
         :aria-label="hotspotTitle(spot)"
@@ -31,7 +31,9 @@ const props = defineProps({
   alt: { type: String, default: '' },
   hotspots: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
-  selectedKey: { type: String, default: '' }
+  selectedKey: { type: String, default: '' },
+  // "Show on photo": this square is lit up and the rest of the photo is dimmed
+  spotlightKey: { type: String, default: '' }
 });
 const emit = defineEmits(['create', 'update', 'select', 'loaded']);
 
@@ -151,6 +153,23 @@ function onHandlePointerDown(event, spot) {
 
 .editing .spot { cursor: move; }
 .spot.selected { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-solid); z-index: 2; }
+.stage .spot.spotlight,
+.stage:not(.editing) .spot.linked.spotlight:hover {
+  z-index: 3;
+  border-color: #fff;
+  background: color-mix(in srgb, var(--amber, #f59e0b) 30%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-solid), 0 0 0 9999px rgba(15, 23, 42, 0.6);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { box-shadow: 0 0 0 6px var(--accent-solid), 0 0 0 9999px rgba(15, 23, 42, 0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot.spotlight { animation: none; }
+}
+
 .spot.draft { border-style: dashed; pointer-events: none; }
 
 .spot-label {

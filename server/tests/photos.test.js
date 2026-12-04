@@ -55,6 +55,10 @@ test('photo bytes round-trip exactly and squares resolve their targets', async (
   assert.equal((await Photo.getAll()).find((p) => p.id === photo.id).hotspot_count, 4);
   assert.equal((await Hotspot.findByTarget('shelf', shelf.id))[0].photo_id, photo.id);
 
+  const located = await Hotspot.locator();
+  assert.deepEqual(located.map((l) => l.code).sort(), ['PS', box.storage_id].sort());
+  assert.equal(located.find((l) => l.code === 'PS').photo_id, photo.id);
+
   // a deleted box leaves a flagged square instead of vanishing
   await Box.delete(box.id);
   assert.equal((await Hotspot.getForPhoto(photo.id))[1].broken, true);

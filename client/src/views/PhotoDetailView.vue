@@ -26,10 +26,15 @@
             :hotspots="spots"
             :editable="editing"
             :selected-key="selectedKey"
+            :spotlight-key="editing ? '' : spotlightKey"
             @create="onCreate"
             @update="onUpdate"
             @select="selectedKey = $event"
           />
+          <p v-if="spotlight && !editing" class="spotlight-note">
+            <AppIcon name="pin" /> {{ hotspotTitle(spotlight) }}
+            <router-link :to="{ name: 'photo', params: { id: photo.id } }">Show all</router-link>
+          </p>
           <p v-if="editing" class="hint">Drag on the photo to draw a square. Drag a square to move it; drag its round corner to resize.</p>
           <p v-else-if="!spots.length" class="hint">No squares yet. Choose “Edit squares” to add some.</p>
         </div>
@@ -42,7 +47,6 @@
               <select :value="selected.target_type" @change="setType($event.target.value)">
                 <option value="shelf">Shelf</option>
                 <option value="box">Box</option>
-                <option value="photo">Another photo (zoom in)</option>
                 <option value="none">Label only</option>
               </select>
             </label>
@@ -117,6 +121,9 @@ const shelves = ref([]);
 const boxes = ref([]);
 const photos = ref([]);
 const editing = computed(() => route.query.edit === '1');
+// #/photos/<id>?spot=<square id> lights up one square ("show on photo")
+const spotlightKey = computed(() => String(route.query.spot || ''));
+const spotlight = computed(() => spots.value.find((spot) => spot.key === spotlightKey.value) || null);
 
 let counter = 0;
 const withKey = (spot) => ({ ...spot, key: spot.id || `new-${++counter}` });
@@ -288,6 +295,8 @@ watch(editing, (on) => { if (on && !shelves.value.length) loadTargets(); });
 
 .layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .layout.editing { grid-template-columns: minmax(0, 1fr) 300px; }
+.spotlight-note { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; padding: 0.5rem 0.75rem; background: var(--accent-soft); color: var(--text); border-radius: var(--radius-sm); }
+.spotlight-note a { margin-left: auto; color: var(--accent); }
 .hint { margin-top: 0.6rem; font-size: 0.85rem; color: var(--text-muted); }
 
 .panel { display: flex; flex-direction: column; gap: 0.8rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }

@@ -48,6 +48,15 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Every shelf/box code that appears on a photo, with the photo and square to open
+router.get('/locator', async (req, res) => {
+  try {
+    res.json(await Hotspot.locator());
+  } catch (error) {
+    sendError(res, error);
+  }
+});
+
 // Photos that show a given shelf, box or photo
 router.get('/by-target/:type/:id', async (req, res) => {
   try {
